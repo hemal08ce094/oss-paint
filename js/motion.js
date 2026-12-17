@@ -1,57 +1,31 @@
-import { emit, on, state } from './state.js';
-
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const { gsap, ScrollTrigger, Lenis } = window;
 const hero = $('.hero'), nav = $('#nav');
 
-/* ---------------------------------------------------------------- 3D, lazily */
-let house;
-import('./house.js').then(({ createHouse }) => {
-  house = createHouse($('#house'));
-  hero.classList.add('is-ready');
-  // One wall paints itself so the house explains what it does.
-  setTimeout(() => { if (!Object.keys(state.painted).length) emit('paint', { id: 'middle', colour: state.colour, demo: true }); }, REDUCED ? 0 : 1500);
-}).catch(() => hero.classList.add('is-flat'));
-
-// Below this width the paint layers are a plain list that scrolls with the page.
-const WIDE = matchMedia('(min-width: 961px)');
-let layers, stills = false;
-const near = new IntersectionObserver((es, o) => {
-  if (!es.some(e => e.isIntersecting)) return;
-  o.disconnect();
-  import('./objects.js').then(m => {
-    const wall = () => {
-      if (WIDE.matches && !layers) { layers = m.createLayers($('#layersCanvas')); layers.set(progress); }
-      if (!WIDE.matches && !stills) { stills = true; m.drawLayerStills($$('[data-layer]')); }
-    };
-    wall(); WIDE.addEventListener('change', wall);
-    m.drawObjects($$('[data-object]'));
-  }).catch(() => document.body.classList.add('no-3d'));
-}, { rootMargin: '900px' });
-near.observe($('#layers'));
-
-/* -------------------------------------------------------------- nav + hero */
-let progress = 0;
-const onScroll = () => {
-  const past = scrollY > innerHeight * .9;
-  nav.classList.toggle('is-solid', past);
-  hero.classList.toggle('is-past', scrollY > innerHeight * 1.05);
-  house?.setLive(scrollY < innerHeight * 1.05);
-};
+const onScroll = () => nav.classList.toggle('is-solid', scrollY > hero.offsetHeight - innerHeight + 24);
 addEventListener('scroll', onScroll, { passive: true });
 onScroll();
 
 /* ------------------------------------------------------ the five-layer wall */
 const steps = $$('#lySteps li');
+const coats = $$('#lyWall .lay').slice(1);
+// Each coat is rolled on from the right and stops short of the last one, so all five show at the end.
+// A roller leaves a nearly straight edge with small skips, so the noise is fine and uneven.
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const edges = coats.map(() => { let drift = 0; return [...Array(181)].map(() => { drift = drift * .86 + (rnd() - .5) * .42; return drift + (rnd() - .5) * .34 + (rnd() > .93 ? -rnd() * 1.1 : 0); }); });
 function setLayers(p) {
-  progress = p;
   const k = Math.min(4, Math.floor(p * 5));
   steps.forEach((s, i) => { s.classList.toggle('is-on', i === k); s.classList.toggle('is-past', i < k); });
-  layers?.set(p);
+  coats.forEach((c, i) => {
+    const t = Math.min(1, Math.max(0, p * 5 - i - .55) / .95), e = t * t * (3 - 2 * t);
+    const stop = 17 + i * 18.5, x = 104 - (104 - stop) * e;
+    c.style.clipPath = `polygon(${edges[i].map((d, n) => `${(x + d).toFixed(2)}% ${(n / 1.8).toFixed(2)}%`).join(',')},100% 100%,100% 0)`;
+  });
 }
 
+setLayers(0);
 if (gsap && ScrollTrigger && !REDUCED) {
   document.documentElement.classList.add('has-motion');
   gsap.registerPlugin(ScrollTrigger);
@@ -73,10 +47,13 @@ if (gsap && ScrollTrigger && !REDUCED) {
   }
 
   gsap.timeline()
-    .fromTo('#stage', { clipPath: 'inset(14% 18% 30% 18% round 22px)' }, { clipPath: 'inset(0% 0% 0% 0% round 22px)', duration: 1.4, ease: 'expo.inOut' }, 0)
-    .fromTo('.hero-copy > *, .tray > *', { y: 18, opacity: .01 }, { y: 0, opacity: 1, duration: .9, stagger: .07 }, .9);
+    .fromTo('.scene-out .pic', { scale: 1.12 }, { scale: 1, duration: 1.8, ease: 'expo.out', clearProps: 'transform' }, 0)
+    .fromTo('.hero-mark', { yPercent: 14, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 1.2, ease: 'expo.out' }, .15)
+    .fromTo('.scene-out .scene-copy > *, .tray > *', { y: 18, opacity: .01 }, { y: 0, opacity: 1, duration: .8, stagger: .06, clearProps: 'transform' }, .5);
 
-  gsap.fromTo('.hero-frame', { y: 0, opacity: 1 }, { y: '-8vh', opacity: 0, ease: 'none', immediateRender: false, scrollTrigger: { trigger: hero, start: '20% top', end: '80% top', scrub: true } });
+  // the room slides over the house, which sinks back a little
+  gsap.fromTo('.scene-out .scene-box', { scale: 1 }, { scale: .94, ease: 'none', transformOrigin: '50% 100%', scrollTrigger: { trigger: '.scene-in', start: 'top bottom', end: 'top top', scrub: true } });
+  gsap.fromTo('.scene-in .pic', { yPercent: 5 }, { yPercent: 0, ease: 'none', scrollTrigger: { trigger: '.scene-in', start: 'top bottom', end: 'top top', scrub: true } });
 
   // the statement is painted in, word by word
   const say = $('[data-fill]');
@@ -125,6 +102,3 @@ if (gsap && ScrollTrigger && !REDUCED) {
 } else {
   setLayers(1);
 }
-
-/* --------------------------------------------- repaint objects with the page */
-on('colour', c => layers?.recolour(c));

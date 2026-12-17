@@ -1,6 +1,11 @@
-// Works without the 3D or motion libraries: colours, menu, calculator, quote form.
+// Works without the motion libraries: painting, colours, menu, calculator, quote form.
 import { COLOURS, PARTS, on, paintPart, resetHouse, savedColour, setColour, state } from './state.js';
-import { endpoint, newId, phoneOk, send, source } from './lead.js';
+import { guide, watchPrices } from './market.js';
+import { shelf } from './products.js';
+import { money } from './money.js';
+import { nudge, showTins } from './tins.js';
+import { endpoint, newId, phoneOk, phoneText, send, source } from './lead.js';
+import { startScenes } from './scenes.js';
 import { adopt, cartText, items, open as openCart, totalText } from './cart.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -8,17 +13,21 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
 /* ---------------------------------------------------------------- colours */
 const chips = $('#chips');
+let scene = 'outside';
+const last = { outside: 'tower', inside: 'accent' };
+// A new colour goes straight onto the wall you touched last, so every swatch does something.
+function pick(c) { setColour(c); paintPart(last[scene]); }
 COLOURS.forEach((c, i) => {
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'chip'; b.style.setProperty('--c', c.hex);
   b.setAttribute('role', 'radio'); b.setAttribute('aria-label', c.name);
-  b.addEventListener('click', () => setColour(c));
+  b.addEventListener('click', () => pick(c));
   b.addEventListener('keydown', e => {
     const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     if (!d) return;
     e.preventDefault();
     const n = (i + d + COLOURS.length) % COLOURS.length;
-    setColour(COLOURS[n]); chips.children[n].focus();
+    pick(COLOURS[n]); chips.children[n].focus();
   });
   chips.append(b);
 });
@@ -34,20 +43,22 @@ on('colour', c => {
 const parts = $('#parts');
 PARTS.forEach(p => {
   const b = document.createElement('button');
-  b.type = 'button'; b.textContent = p.name; b.dataset.part = p.id;
+  b.type = 'button'; b.textContent = p.name; b.dataset.part = p.id; b.hidden = p.scene !== scene;
   b.setAttribute('aria-label', `Paint ${p.name.toLowerCase()}`);
   b.addEventListener('click', () => paintPart(p.id));
   parts.append(b);
 });
 const strip = document.createElement('button');
-strip.type = 'button'; strip.textContent = 'Back to white'; strip.hidden = true;
-strip.addEventListener('click', () => { resetHouse(); $('#trayHint').textContent = 'Tap a wall to paint it'; });
+strip.type = 'button'; strip.textContent = 'Undo all'; strip.hidden = true;
+strip.addEventListener('click', () => { resetHouse(); hint(); });
 parts.append(strip);
 
+const hint = () => { $('#trayHint').textContent = state.painted[last[scene]] ? `on the ${part(last[scene]).name.toLowerCase()}` : 'Pick a colour or tap a wall'; };
+const part = id => PARTS.find(p => p.id === id);
+const place = p => `${p.scene === 'inside' ? 'Inside' : 'Outside'}, ${p.name.toLowerCase()}`;
 on('paint', ({ id, colour, demo }) => {
   if (demo) return;
-  strip.hidden = false;
-  $('#trayHint').textContent = `on ${PARTS.find(p => p.id === id).name.toLowerCase()}`;
+  strip.hidden = false; last[part(id).scene] = id; hint();
   const b = $(`[data-part="${id}"]`); b.style.setProperty('--c', colour.hex); b.classList.add('is-painted');
   drawJob();
 });
@@ -56,6 +67,19 @@ on('reset', () => {
   $$('[data-part]').forEach(b => b.classList.remove('is-painted'));
   drawJob();
 });
+function setScene(s) {
+  if (s === scene) return;
+  scene = s; hint();
+  $$('[data-go]').forEach(b => b.setAttribute('aria-pressed', b.dataset.go === s));
+  $$('[data-part]').forEach(b => { b.hidden = part(b.dataset.part).scene !== s; });
+}
+const hero = $('#top');
+addEventListener('scroll', () => setScene(scrollY > hero.offsetHeight * .24 ? 'inside' : 'outside'), { passive: true });
+$$('[data-go]').forEach(b => b.addEventListener('click', () => {
+  const y = b.dataset.go === 'inside' ? hero.offsetHeight / 2 : 0;
+  window.lenis ? window.lenis.scrollTo(y, { duration: 1.1 }) : scrollTo(0, y);
+}));
+startScenes();
 
 /* ------------------------------------------------------------------- menu */
 const menu = $('#menu'), menuBtn = $('#menuBtn');
@@ -106,10 +130,39 @@ function packs(litres) {
     let n = Math.floor(left / p); left -= n * p;
     // three or more 1 litre tins cost more shelf than one 4 litre tin
     if (p === 4 && left >= 3) { n++; left = 0; }
-    if (p === 10 && left > 8) { n++; left = 0; }
+    // close to a full pack, one larger pack is the simpler buy
+    if ((p === 10 && left > 8) || (p === 20 && left > 18)) { n++; left = 0; }
     if (n) out.push([p, n]);
   });
   return out;
+}
+let grade = 'Premium';
+const near = n => Math.max(100, Math.round(n / 100) * 100);
+function drawCost(sqft) {
+  const rows = $('#costRows'), by = 1 + (counts.coats - 2) * .25;
+  $('#cost').hidden = $('#costNote').hidden = !guide.length; calculate.cost = '';
+  if (!guide.length) return;
+  if (!guide.some(g => g.grade === grade)) grade = guide[0].grade;
+  if (rows.dataset.for !== JSON.stringify(guide)) {
+    rows.dataset.for = JSON.stringify(guide); rows.textContent = '';
+    guide.forEach(g => {
+      const l = document.createElement('label'); l.className = 'cost-row';
+      l.innerHTML = '<input type="radio" name="grade"><span class="cost-name"><b></b><small></small></span><span class="cost-price"></span><span class="cmp-bar" aria-hidden="true"><i></i></span>';
+      $('b', l).textContent = g.grade; $('small', l).textContent = g.paint;
+      const i = $('input', l); i.value = g.grade; i.checked = g.grade === grade;
+      i.addEventListener('change', () => { grade = g.grade; calculate(); });
+      rows.append(l);
+    });
+  }
+  const all = guide.map(g => g.cost.map(c => near(c * sqft * by))), most = Math.max(...all.map(c => c[1] + c[3]));
+  guide.forEach((g, n) => {
+    const [a, b, c, d] = all[n], row = rows.children[n];
+    $('.cost-price', row).textContent = money([a + c, b + d]);
+    $('i', row).style.setProperty('--a', `${(a + c) / most * 100}%`); $('i', row).style.setProperty('--b', `${(b + d) / most * 100}%`);
+    if (g.grade !== grade) return;
+    $('#costSplit').textContent = `${g.grade}: material ${money([a, b])}, labour ${money([c, d])}.`;
+    calculate.cost = `${g.grade}, approx ${money([a + c, b + d])} with labour and material`;
+  });
 }
 function calculate() {
   const v = k => { const n = +$('#r' + k).value; $('#o' + k).textContent = `${unit === 'm' ? n.toFixed(1) : n} ${unit}`; return unit === 'ft' ? n * FT : n; };
@@ -120,14 +173,10 @@ function calculate() {
   const mix = packs(litres);
   $('#litres').textContent = litres;
   $('#mix').textContent = 'Buy ' + mix.map(([p, n]) => `${n} × ${p} L`).join(' + ') + ` for ${Math.round(unit === 'ft' ? area / FT / FT : area)} sq ${unit} in ${counts.coats} ${counts.coats === 1 ? 'coat' : 'coats'}`;
-  const tins = $('#tins'); tins.textContent = '';
-  const all = mix.flatMap(([p, n]) => Array(n).fill(p));
-  all.slice(0, 7).forEach(p => {
-    const t = document.createElement('span'); t.className = 'tin'; t.dataset.l = p;
-    t.innerHTML = `<i></i><b>${p} L</b>`; tins.append(t);
-  });
-  if (all.length > 7) { const m = document.createElement('span'); m.className = 'tin-more'; m.textContent = `+${all.length - 7} more`; tins.append(m); }
-  calculate.last = { litres, mix: mix.map(([p, n]) => `${n}x${p}L`).join(' + '), text: `${litres} L, ${counts.coats} ${counts.coats === 1 ? 'coat' : 'coats'}, room ${$('#oL').textContent} x ${$('#oW').textContent} x ${$('#oH').textContent}${$('#ceiling').checked ? ', with ceiling' : ''}` };
+  if (calculate.was) nudge(Math.max(-1.6, Math.min(1.6, (litres - calculate.was) * 1.1)));
+  calculate.was = litres; showTins(mix);
+  drawCost(area / FT / FT);
+  calculate.last = { litres, mix: mix.map(([p, n]) => `${n}x${p}L`).join(' + '), text: `${litres} L, ${counts.coats} ${counts.coats === 1 ? 'coat' : 'coats'}, room ${$('#oL').textContent} x ${$('#oW').textContent} x ${$('#oH').textContent}${$('#ceiling').checked ? ', with ceiling' : ''}${calculate.cost ? `. ${calculate.cost}` : ''}` };
   $('#useEstimate').textContent = 'Add this to my quote';
 }
 $$('input[type=range]').forEach(r => r.addEventListener('input', calculate));
@@ -135,6 +184,8 @@ $$('[name=unit]').forEach(r => r.addEventListener('change', () => setUnit(r.valu
 $('#ceiling').addEventListener('change', calculate);
 $('#useEstimate').addEventListener('click', () => { state.estimate = calculate.last; drawJob(); goTo('#quote'); });
 setUnit('ft');
+const products = shelf($('#shelf'));
+watchPrices(() => { calculate(); products(); });
 
 const goTo = sel => (window.lenis ? window.lenis.scrollTo(sel, { duration: 1.3, offset: -76 }) : $(sel).scrollIntoView());
 
@@ -152,7 +203,7 @@ function drawJob() {
     ul.append(li);
   };
   const painted = Object.entries(state.painted);
-  painted.forEach(([id, c]) => row(`${c.name}, ${PARTS.find(p => p.id === id).name.toLowerCase()}`, c.hex));
+  painted.forEach(([id, c]) => row(`${c.name}. ${place(part(id))}`, c.hex));
   if (state.estimate) row(state.estimate.text, null, () => { state.estimate = null; drawJob(); });
   const n = items().length;
   if (n) row(`Cart, ${n} ${n === 1 ? 'item' : 'items'}, ${totalText()}`, null, openCart, 'Open');
@@ -220,7 +271,7 @@ const CHECK = {
     const mail = fields.email.value.trim();
     return [
       ['name', fields.name.value.trim().length > 1 ? '' : 'Add your name.'],
-      ['phone', phoneOk(fields.phone.value) ? '' : 'Add a phone number we can call, starting with the country code.'],
+      ['phone', phoneOk(fields.phone.value) ? '' : 'Add a 10-digit mobile number. Outside India, start with the country code.'],
       ['city', fields.city.value.trim().length > 1 ? '' : 'Add your city or area.'],
       ['email', !mail || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail) ? '' : 'That email address looks incomplete.'],
       ['consent', fields.consent.checked ? '' : 'Tick this so we can contact you.'],
@@ -240,9 +291,9 @@ function payload() {
   const val = n => fields[n].value.trim();
   return {
     id: leadId, type: TYPE[fields.segment.value],
-    name: val('name'), phone: val('phone'), email: val('email'), company: fields.segment.value === 'business' ? val('company') : '', city: val('city'),
+    name: val('name'), phone: phoneText(val('phone')), email: val('email'), company: fields.segment.value === 'business' ? val('company') : '', city: val('city'),
     needs: $$('[name=needs]:checked').map(i => i.value).join(', '), size: val('size'), when: val('when'), message: val('message'),
-    colours: Object.entries(state.painted).map(([id, c]) => `${PARTS.find(p => p.id === id).name}: ${c.name} ${c.hex}`).join('; '),
+    colours: Object.entries(state.painted).map(([id, c]) => `${place(part(id))}: ${c.name} ${c.hex}`).join('; '),
     estimate: state.estimate ? `${state.estimate.text} (${state.estimate.mix})` : '',
     consent: fields.consent.checked,
     cart: cartText(), cartTotal: totalText(), source: source(),

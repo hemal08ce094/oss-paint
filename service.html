@@ -1,22 +1,16 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-IN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Compare prices | OSS</title>
-<meta name="description" content="Compare sample prices for painting, waterproofing, paint and tools in the UAE, and send your cart to OSS for a quote.">
+<meta name="description" content="Compare sample prices for painting, waterproofing, paint and tools in India, and send your cart to OSS for a quote.">
 <meta name="theme-color" content="#F1F3F0">
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
-<script type="importmap">
-{"imports":{
-  "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
-  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-}}
-</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -28,14 +22,20 @@
 
 <main class="svc" id="main">
   <section class="svc-top">
+    <img id="photo" alt="" sizes="100vw" fetchpriority="high">
     <div><h1 class="display" id="title">Services</h1><p id="line"></p></div>
-    <canvas id="object" aria-hidden="true"></canvas>
   </section>
   <section class="cmp" id="cmp">
     <div class="cmp-head"><h2 class="display" id="cmpTitle"></h2><form id="ask"></form></div>
     <ul id="rows"></ul>
     <p class="cmp-status" id="status" role="status"></p>
-    <p class="cmp-note" id="note"></p>
+    <p class="cmp-none" id="none" hidden>No prices listed right now. <a href="./#quote">Ask us for a quote</a> and we will work one out for you.</p>
+    <p class="cmp-note" id="note">Sample prices in rupees, published by each company on its own website on the date shown. They can change, and city and surface make a difference. OSS is not connected to these companies. Add one to your cart and OSS will contact you with its own price.</p>
+  </section>
+  <section class="products" id="products">
+    <h2 class="display" id="productsTitle">Paint and finishes</h2>
+    <div class="shelf" id="shelf"></div>
+    <p class="cmp-note">Sample shop prices in rupees. They can change. OSS is not connected to these shops or brands. Add what you need and OSS will contact you with its own price.</p>
   </section>
   <section class="more"><h2>Other services</h2><ul id="more"></ul></section>
 </main>

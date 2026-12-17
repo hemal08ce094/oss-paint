@@ -1,8 +1,8 @@
 // Cart drawer, shared by the home page and the service pages.
 // First send creates a row in the lead sheet. Later changes update the cart cells of that row.
 import { emit } from './state.js';
-import { endpoint, newId, phoneOk, send, source } from './lead.js';
-import { money, num } from './market.js';
+import { endpoint, newId, phoneOk, phoneText, send, source } from './lead.js';
+import { money, num } from './money.js';
 
 const KEY = 'oss-cart';
 const blank = () => ({ items: [], sent: null, dirty: false });
@@ -14,7 +14,7 @@ export const items = () => cart.items;
 export const has = key => cart.items.some(i => i.key === key);
 const line = i => (i.price[1] == null ? [i.price[0] * i.qty] : i.price.map(p => p * i.qty));
 export const total = () => cart.items.reduce((s, i) => s + line(i)[0], 0);
-export const totalText = () => (cart.items.length ? `${cart.items.every(i => i.price[0] === i.price[1]) ? '' : 'From '}AED ${num(Math.round(total() * 100) / 100)}` : '');
+export const totalText = () => (cart.items.length ? `${cart.items.every(i => i.price[0] === i.price[1]) ? '' : 'From '}₹${num(Math.round(total() * 100) / 100)}` : '');
 export const cartText = () => cart.items.map(i => `${i.title}: ${i.name ? i.name + ', ' : ''}${i.detail}${i.shop ? ` x ${i.qty}` : ''}, ${i.by}, ${money(line(i))}`).join('\n');
 
 /* ---------------------------------------------------------------- drawer */
@@ -35,7 +35,7 @@ box.innerHTML = `
       </div>
       <label class="field">Your name<input name="name" autocomplete="name" maxlength="80" aria-describedby="cErr-name"></label>
       <p class="err" id="cErr-name" role="alert"></p>
-      <label class="field">Phone, with country code<input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" aria-describedby="cErr-phone"></label>
+      <label class="field">Mobile number<input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" aria-describedby="cErr-phone"></label>
       <p class="err" id="cErr-phone" role="alert"></p>
       <label class="field">City or area<input name="city" autocomplete="address-level2" maxlength="80" aria-describedby="cErr-city"></label>
       <p class="err" id="cErr-city" role="alert"></p>
@@ -109,6 +109,11 @@ export function add(item) {
   buttons().forEach(b => { b.classList.remove('is-bumped'); void b.offsetWidth; b.classList.add('is-bumped'); });
   if (!cart.sent) open();
 }
+// Same choice, new size or a new price in the sheet: change it quietly.
+export function refresh(item) {
+  const i = cart.items.find(x => x.key === item.key);
+  if (i) { Object.assign(i, item); changed(); }
+}
 export function remove(key) { cart.items = cart.items.filter(i => i.key !== key); changed(); }
 function setQty(key, q) { cart.items.find(i => i.key === key).qty = Math.min(99, Math.max(1, q)); changed(); }
 
@@ -147,7 +152,7 @@ form.addEventListener('submit', async e => {
   const v = k => f[k].value.trim();
   const bad = [
     ['name', v('name').length > 1 ? '' : 'Add your name.'],
-    ['phone', phoneOk(v('phone')) ? '' : 'Add a phone number we can call, starting with the country code.'],
+    ['phone', phoneOk(v('phone')) ? '' : 'Add a 10-digit mobile number. Outside India, start with the country code.'],
     ['city', v('city').length > 1 ? '' : 'Add your city or area.'],
     ['consent', f.consent.checked ? '' : 'Tick this so we can contact you.'],
   ].filter(([k, m]) => !err(k, m));
@@ -157,7 +162,7 @@ form.addEventListener('submit', async e => {
   try {
     await send({
       id, type: f.segment.value === 'business' ? 'B2B' : cart.items.every(i => i.shop) ? 'D2C' : 'B2C',
-      name: v('name'), phone: v('phone'), city: v('city'), needs: [...new Set(cart.items.map(i => i.title))].join(', '),
+      name: v('name'), phone: phoneText(v('phone')), city: v('city'), needs: [...new Set(cart.items.map(i => i.title))].join(', '),
       cart: now, cartTotal: totalText(), consent: true, source: source(), website: v('website'),
     });
     cart.sent = id; cart.dirty = cartText() !== now; id = newId();

@@ -1,13 +1,13 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-IN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>OSS | One stop solution for paint and painting</title>
-<meta name="description" content="Paint, painters and supplies from one place, for homes, businesses and direct orders. Try colours on a 3D house, work out how much paint you need and ask for a quote.">
+<meta name="description" content="Paint, painters and supplies in India from one place, for homes, businesses and direct orders. Try colours on a real house and room, compare rates in rupees and ask for a quote.">
 <meta name="theme-color" content="#0F4A4F">
 <meta property="og:title" content="OSS | One stop solution for paint">
-<meta property="og:description" content="Paint the house, work out the litres, ask for a quote.">
+<meta property="og:description" content="Try colours on a real house, compare rates, ask for a quote.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://hemal08ce094.github.io/oss-paint/img/share.jpg">
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
@@ -15,13 +15,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="img/outside.webp" media="(min-width: 761px)">
+<link rel="preload" as="image" href="img/outside-m.webp" media="(max-width: 760px)">
 <link rel="stylesheet" href="style.css">
-<script type="importmap">
-{"imports":{
-  "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
-  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-}}
-</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -51,25 +47,37 @@
 
 <main id="main">
 
-<section class="hero" id="top">
-  <div class="hero-stage" id="stage">
-    <span class="hero-light" aria-hidden="true"></span>
-    <svg class="hero-mark" viewBox="0 0 19.2 10" aria-hidden="true"><use href="img/logo.svg#mark"/></svg>
-    <canvas class="hero-canvas" id="house" aria-hidden="true"></canvas>
-    <span class="hero-shade" aria-hidden="true"></span>
-  </div>
-
-  <div class="hero-frame">
-    <div class="hero-copy">
+<section class="hero" id="top" aria-label="Try colours on a real house">
+  <div class="scene scene-out" id="outside">
+    <div class="scene-box">
+      <div class="pic" data-pic="outside">
+        <picture><source media="(max-width: 760px)" srcset="img/outside-m.webp"><img src="img/outside.webp" width="2400" height="2845" alt="A white villa with arched windows, a balcony and a tiled roof" fetchpriority="high"></picture>
+      </div>
+      <span class="scene-shade" aria-hidden="true"></span>
+      <svg class="hero-mark" viewBox="0 0 19.2 10" aria-hidden="true"><use href="img/logo.svg#mark"/></svg>
+    </div>
+    <div class="scene-copy">
       <h1>One stop for paint, painters and&nbsp;supplies.</h1>
       <a class="btn btn-plain" href="#quote">Request a quote</a>
     </div>
-
-    <div class="tray" id="tray" role="group" aria-label="Paint the house">
-      <p class="tray-line"><strong id="colourName">Chilli</strong> <span id="trayHint">Tap a wall to paint it</span></p>
-      <div class="chips" id="chips" role="radiogroup" aria-label="Colour"></div>
-      <div class="parts" id="parts"></div>
+  </div>
+  <div class="scene scene-in" id="inside">
+    <div class="scene-box">
+      <div class="pic" data-pic="inside">
+        <picture><source media="(max-width: 760px)" srcset="img/inside-m.webp"><img src="img/inside.webp" width="2400" height="3196" alt="A haveli room with scalloped arches, wooden shutters, a carved chair and a striped stone floor" loading="lazy"></picture>
+      </div>
+      <span class="scene-shade" aria-hidden="true"></span>
     </div>
+    <div class="scene-copy">
+      <h2>Inside too. Try a colour on the accent&nbsp;wall.</h2>
+      <a class="btn btn-plain" href="service.html?s=interior">Compare painters</a>
+    </div>
+  </div>
+  <div class="tray" id="tray" role="group" aria-label="Paint the photo">
+    <div class="side" id="side" role="group" aria-label="Which photo"><button type="button" data-go="outside" aria-pressed="true">Outside</button><button type="button" data-go="inside" aria-pressed="false">Inside</button></div>
+    <p class="tray-line"><strong id="colourName">Chilli</strong> <span id="trayHint">Pick a colour or tap a wall</span></p>
+    <div class="chips" id="chips" role="radiogroup" aria-label="Colour"></div>
+    <div class="parts" id="parts"></div>
   </div>
 </section>
 
@@ -84,15 +92,15 @@
 
 <section class="layers" id="layers" aria-label="What goes into a paint job">
   <div class="ly-stage">
-    <canvas id="layersCanvas" aria-hidden="true"></canvas>
+    <div class="ly-wall" id="lyWall" aria-hidden="true"><span class="lay lay-0"></span><span class="lay lay-1"></span><span class="lay lay-2"></span><span class="lay lay-3"></span><span class="lay lay-4"></span></div>
     <div class="ly-copy">
       <h2 class="display">Most of a paint job is under the paint</h2>
       <ol class="ly-steps" id="lySteps">
-        <li class="is-on"><canvas data-layer="0" aria-hidden="true"></canvas><h3>Bare wall</h3><p>Loose paint, cracks and damp get dealt with here. Paint over them and they come back.</p></li>
-        <li><canvas data-layer="1" aria-hidden="true"></canvas><h3>Putty</h3><p>Fills dents and hairline cracks, then gets sanded so the wall looks flat in side light.</p></li>
-        <li><canvas data-layer="2" aria-hidden="true"></canvas><h3>Primer</h3><p>Seals the surface. The colour grips better and less of it soaks in.</p></li>
-        <li><canvas data-layer="3" aria-hidden="true"></canvas><h3>First coat</h3><p>Puts the colour down. It dries patchy, and that is normal.</p></li>
-        <li><canvas data-layer="4" aria-hidden="true"></canvas><h3>Finish coat</h3><p>Evens out the colour and sets the sheen, from flat matt to something you can wipe clean.</p></li>
+        <li class="is-on"><span class="lay lay-0" aria-hidden="true"></span><h3>Bare wall</h3><p>Loose paint, cracks and damp get dealt with here. Paint over them and they come back.</p></li>
+        <li><span class="lay lay-1" aria-hidden="true"></span><h3>Putty</h3><p>Fills dents and hairline cracks, then gets sanded so the wall looks flat in side light.</p></li>
+        <li><span class="lay lay-2" aria-hidden="true"></span><h3>Primer</h3><p>Seals the surface. The colour grips better and less of it soaks in.</p></li>
+        <li><span class="lay lay-3" aria-hidden="true"></span><h3>First coat</h3><p>Puts the colour down. It dries patchy, and that is normal.</p></li>
+        <li><span class="lay lay-4" aria-hidden="true"></span><h3>Finish coat</h3><p>Evens out the colour and sets the sheen, from flat matt to something you can wipe clean.</p></li>
       </ol>
     </div>
   </div>
@@ -102,14 +110,20 @@
   <div class="sv-pin">
     <h2 class="display sv-title">What we can take on</h2>
     <div class="sv-track" id="svTrack" tabindex="0" role="group" aria-label="Services, scrolls sideways">
-      <article class="sv-card sv-wide sv-fill"><canvas data-object="roller" aria-hidden="true"></canvas><div><h3>Interior painting</h3><p>One room or the whole place, with furniture moved and covered.</p><a class="sv-go" href="service.html?s=interior">Compare painters</a></div></article>
-      <article class="sv-card"><canvas data-object="ladder" aria-hidden="true"></canvas><div><h3>Exterior painting</h3><p>Weatherproof coats for walls that get sun and rain all year.</p><a class="sv-go" href="service.html?s=exterior">Compare exterior rates</a></div></article>
-      <article class="sv-card sv-dark"><canvas data-object="drops" aria-hidden="true"></canvas><div><h3>Waterproofing</h3><p>Terraces, bathrooms and outside walls, sealed before they are painted.</p><a class="sv-go" href="service.html?s=waterproofing">Compare roof rates</a></div></article>
-      <article class="sv-card sv-wide"><canvas data-object="planks" aria-hidden="true"></canvas><div><h3>Wood and metal finishes</h3><p>Doors, windows, grilles and gates, sanded back and coated.</p><a class="sv-go" href="service.html?s=wood-metal">Compare door prices</a></div></article>
-      <article class="sv-card sv-fill"><canvas data-object="tins" aria-hidden="true"></canvas><div><h3>Paint supply</h3><p>A single tin for a touch-up or a bulk order for a site.</p><a class="sv-go" href="service.html?s=paint">Shop paint prices</a></div></article>
-      <article class="sv-card"><canvas data-object="brush" aria-hidden="true"></canvas><div><h3>Tools and sundries</h3><p>Brushes, rollers, trays, tape and sandpaper to go with it.</p><a class="sv-go" href="service.html?s=tools">Shop tool prices</a></div></article>
+      <article class="sv-card sv-wide" data-s="interior"><img src="img/sv-interior-m.webp" alt="" loading="lazy"><div><h3>Interior painting</h3><p>One room or the whole place, with furniture moved and covered.</p><a class="sv-go" href="service.html?s=interior">Compare painters</a></div></article>
+      <article class="sv-card" data-s="exterior"><img src="img/sv-exterior-m.webp" alt="" loading="lazy"><div><h3>Exterior painting</h3><p>Weatherproof coats for walls that take sun and monsoon every year.</p><a class="sv-go" href="service.html?s=exterior">Compare exterior rates</a></div></article>
+      <article class="sv-card" data-s="waterproofing"><img src="img/sv-waterproofing-m.webp" alt="" loading="lazy"><div><h3>Waterproofing</h3><p>Terraces, bathrooms and outside walls, sealed before they are painted.</p><a class="sv-go" href="service.html?s=waterproofing">Compare terrace rates</a></div></article>
+      <article class="sv-card sv-wide" data-s="wood-metal"><img src="img/sv-wood-metal-m.webp" alt="" loading="lazy"><div><h3>Wood and metal finishes</h3><p>Doors, windows, grilles and gates, sanded back and coated.</p><a class="sv-go" href="service.html?s=wood-metal">Compare polish rates</a></div></article>
+      <article class="sv-card" data-s="paint"><img src="img/sv-paint-m.webp" alt="" loading="lazy"><div><h3>Paint supply</h3><p>Interior, exterior, wood finish and waterproofing products.</p><a class="sv-go" href="service.html?s=paint">See all products</a></div></article>
+      <article class="sv-card" data-s="tools"><img src="img/sv-tools-m.webp" alt="" loading="lazy"><div><h3>Tools and sundries</h3><p>Brushes, rollers, trays, tape and sandpaper to go with it.</p><a class="sv-go" href="service.html?s=tools">Shop tool prices</a></div></article>
     </div>
   </div>
+</section>
+
+<section class="products" id="products">
+  <h2 class="display">Paint and finishes to go with it</h2>
+  <div class="shelf" id="shelf"></div>
+  <p class="cmp-note">Sample shop prices in rupees. They can change. OSS is not connected to these shops or brands. Add what you need and OSS will contact you with its own price.</p>
 </section>
 
 <section class="who" id="who">
@@ -117,16 +131,19 @@
   <div class="who-list">
     <article class="who-row">
       <h3 class="display">Homes</h3>
+      <img src="img/who-home.webp" alt="" loading="lazy">
       <p>You want the place painted and would rather not manage it. Tell us the rooms and we handle paint and painters together.</p>
       <button class="btn btn-ink" type="button" data-segment="home">Paint my home</button>
     </article>
     <article class="who-row">
       <h3 class="display">Business</h3>
+      <img src="img/who-business.webp" alt="" loading="lazy">
       <p>Builders, offices, shops, housing societies and contractors. Bulk supply, site work and repeat maintenance on one account.</p>
       <button class="btn btn-ink" type="button" data-segment="business">Quote my project</button>
     </article>
     <article class="who-row">
       <h3 class="display">Direct</h3>
+      <img src="img/who-direct.webp" alt="" loading="lazy">
       <p>You are painting it yourself. Order paint and tools from us and have them sent to your door.</p>
       <button class="btn btn-ink" type="button" data-segment="direct">Send me paint</button>
     </article>
@@ -134,8 +151,13 @@
 </section>
 
 <section class="calc" id="calculator">
+  <div class="calc-top">
+  <h2 class="display">How much paint do you need?</h2>
+  <div class="calc-live">
+    <div class="tins" id="tins" aria-hidden="true"><canvas></canvas></div>
+    <p class="calc-num" aria-live="polite"><span class="display" id="litres">0</span> litres</p>
+  </div>
   <div class="calc-form">
-    <h2 class="display">How much paint do you need?</h2>
     <div class="seg" role="radiogroup" aria-label="Units">
       <label><input type="radio" name="unit" value="ft" checked><span>Feet</span></label>
       <label><input type="radio" name="unit" value="m"><span>Metres</span></label>
@@ -148,12 +170,17 @@
     <div class="steppers" id="steppers"></div>
     <label class="check"><input type="checkbox" id="ceiling"><span>Paint the ceiling too</span></label>
   </div>
+  </div>
   <div class="calc-out">
-    <div class="tins" id="tins" aria-hidden="true"></div>
-    <p class="calc-num" aria-live="polite"><span class="display" id="litres">0</span> litres</p>
     <p class="calc-mix" id="mix"></p>
+    <fieldset class="cost" id="cost">
+      <legend>Approximate cost, labour and material together</legend>
+      <div id="costRows"></div>
+      <p class="cost-split" id="costSplit" aria-live="polite"></p>
+    </fieldset>
     <button class="btn btn-paint" type="button" id="useEstimate">Add this to my quote</button>
-    <p class="calc-note">Based on 10 square metres per litre for each coat on a smooth, primed wall. Rough walls take more. Pack sizes vary by brand.</p>
+    <p class="calc-note">Paint is worked out at 10 square metres (about 108 sq ft) per litre for each coat on a smooth wall. Rough walls take more, and pack sizes vary by brand.</p>
+    <p class="calc-note" id="costNote">Cost is a guide, not a quote. It starts from rates one company in Indore publishes for two coats, and we count each coat more or less as a quarter of the price. City, GST and the state of your walls change it.</p>
   </div>
 </section>
 
@@ -207,7 +234,7 @@
         <label class="field" id="companyField" hidden>Company <small>Optional</small>
           <input name="company" autocomplete="organization" maxlength="120"></label>
         <div class="pair">
-          <div><label class="field">Phone, with country code
+          <div><label class="field">Mobile number
             <input name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="24" aria-describedby="err-phone"></label>
             <p class="err" id="err-phone" role="alert"></p></div>
           <div><label class="field">City or area

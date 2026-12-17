@@ -1,4 +1,4 @@
-// The chosen colour drives the whole page: buttons, 3D objects, tins and the quote.
+// The chosen colour drives the whole page: the painted walls, buttons, buckets and the quote.
 export const COLOURS = [
   { id: 'chilli',   name: 'Chilli',       hex: '#CB3F26', back: '#0F4A4F', back2: '#1C6E70' },
   { id: 'marigold', name: 'Marigold',     hex: '#F2AB1D', back: '#23407A', back2: '#3C62A6' },
@@ -11,10 +11,11 @@ export const COLOURS = [
 ];
 
 export const PARTS = [
-  { id: 'top',    name: 'Top floor' },
-  { id: 'middle', name: 'Middle floor' },
-  { id: 'ground', name: 'Ground floor' },
-  { id: 'door',   name: 'Door and garden wall' },
+  { id: 'tower',  scene: 'outside', name: 'Main walls', lead: true },
+  { id: 'wing',   scene: 'outside', name: 'Side wing' },
+  { id: 'trim',   scene: 'outside', name: 'Arches and trim' },
+  { id: 'accent', scene: 'inside',  name: 'Accent wall', lead: true },
+  { id: 'room',   scene: 'inside',  name: 'Walls and ceiling' },
 ];
 
 export const bus = new EventTarget();
