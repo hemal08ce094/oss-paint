@@ -31,6 +31,7 @@ function start() {
   const own = { interior: 'interior', exterior: 'exterior', waterproofing: 'waterproofing', 'wood-metal': 'wood' }[slug];
   $('#products').hidden = slug === 'tools';
   const products = slug === 'tools' ? () => {} : shelf($('#shelf'), own);
+  $('#jump').hidden = !own;
   if (own) $('#productsTitle').textContent = { interior: 'Interior paint products', exterior: 'Exterior paint products', wood: 'Wood finish products', waterproofing: 'Waterproofing products' }[own];
   if (slug === 'paint') { $('#cmp').hidden = true; watchPrices(products); return; }
 

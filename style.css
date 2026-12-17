@@ -325,6 +325,8 @@ input[type=range]::-moz-range-thumb{width:18px;height:32px;border-radius:5px;bac
 .svc-top div{position:relative;z-index:2;padding:clamp(22px,4vw,60px)}
 .svc-top h1{font-size:clamp(54px,8vw,140px);margin-bottom:16px}
 .svc-top p{font-size:19px;max-width:44ch}
+.svc-jump{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}.svc-jump[hidden]{display:none}
+.svc .cmp,.svc .products{scroll-margin-top:56px}
 .cmp{padding:clamp(44px,8vh,90px) calc(var(--pad) - var(--inset)) clamp(60px,10vh,110px)}
 .cmp-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:22px 50px;margin-bottom:30px}
 .cmp-head h2{font-size:clamp(36px,4.4vw,72px)}

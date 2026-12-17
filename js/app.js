@@ -1,7 +1,6 @@
 // Works without the motion libraries: painting, colours, menu, calculator, quote form.
 import { COLOURS, PARTS, on, paintPart, resetHouse, savedColour, setColour, state } from './state.js';
 import { guide, watchPrices } from './market.js';
-import { shelf } from './products.js';
 import { money } from './money.js';
 import { nudge, showTins } from './tins.js';
 import { endpoint, newId, phoneOk, phoneText, send, source } from './lead.js';
@@ -184,8 +183,7 @@ $$('[name=unit]').forEach(r => r.addEventListener('change', () => setUnit(r.valu
 $('#ceiling').addEventListener('change', calculate);
 $('#useEstimate').addEventListener('click', () => { state.estimate = calculate.last; drawJob(); goTo('#quote'); });
 setUnit('ft');
-const products = shelf($('#shelf'));
-watchPrices(() => { calculate(); products(); });
+watchPrices(calculate);
 
 const goTo = sel => (window.lenis ? window.lenis.scrollTo(sel, { duration: 1.3, offset: -76 }) : $(sel).scrollIntoView());
 

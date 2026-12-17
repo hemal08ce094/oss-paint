@@ -1,5 +1,5 @@
-// The product list, in four groups. Used under the services on the home page, on the paint
-// supply page with tabs, and on each painting page with only the products for that job.
+// The product list. The paint supply page shows all four groups with tabs, and each painting
+// page shows only the products for that job.
 import { on } from './state.js';
 import { GROUPS, table } from './market.js';
 import { num } from './money.js';
