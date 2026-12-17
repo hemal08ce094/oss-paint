@@ -5,7 +5,8 @@ import { HOUSES, PARTS, emit, on, onShow, paintPart, showHouse, state } from './
 
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const small = matchMedia('(max-width: 760px)').matches ? '-m' : '';
-const url = p => `img/${p.id}${small}.webp`;
+const V = new URL(import.meta.url).search;   // the version stamp.py gives this file, passed on to the photos
+const url = p => `img/${p.id}${small}.webp${V}`;
 const reach = new Map();   // part id -> small alpha map, to tell which wall was tapped
 
 async function load(p) {
@@ -88,7 +89,7 @@ export function startScenes() {
   async function photo(h) {
     if (pics.has(h.id)) return pics.get(h.id);
     const pic = document.createElement('div'), img = new Image();
-    pic.className = 'pic'; pic.dataset.pic = h.id; img.alt = h.alt; img.width = 2860; img.height = 3400; ['--x0', '--x1', '--y0', '--y1'].forEach((v, i) => pic.style.setProperty(v, h.view[i])); img.src = `img/${h.id}${small}.webp`;
+    pic.className = 'pic'; pic.dataset.pic = h.id; img.alt = h.alt; img.width = 2860; img.height = 3400; ['--x0', '--x1', '--y0', '--y1'].forEach((v, i) => pic.style.setProperty(v, h.view[i])); img.src = `img/${h.id}${small}.webp${V}`;
     await img.decode();
     if (pics.has(h.id)) return pics.get(h.id);
     pic.append(img); pic.hidden = true; pics.get('outside').after(pic); pics.set(h.id, pic);

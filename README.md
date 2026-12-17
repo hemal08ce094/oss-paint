@@ -19,6 +19,8 @@ Website for OSS, a one stop solution for paint, painters and supplies. Plain HTM
 
 Run it locally with `python3 -m http.server 8000`, then open http://localhost:8000.
 
+Before every publish, run `python3 stamp.py`. It puts a fresh version on every script, style and photo address, so phones never mix old files with new ones.
+
 Never commit lead data. This repository is public.
 
 ## Photo credits
