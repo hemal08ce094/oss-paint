@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OSS | One stop solution for paint and painting</title>
+<meta name="description" content="Paint, painters and supplies from one place, for homes, businesses and direct orders. Try colours on a 3D house, work out how much paint you need and ask for a quote.">
+<meta name="theme-color" content="#0F4A4F">
+<meta property="og:title" content="OSS | One stop solution for paint">
+<meta property="og:description" content="Paint the house, work out the litres, ask for a quote.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://hemal08ce094.github.io/oss-paint/img/share.jpg">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav" id="nav">
+  <a class="nav-mark" href="#top" aria-label="OSS, back to top">OSS</a>
+  <nav class="nav-links" aria-label="Main">
+    <a href="#layers">The paint job</a>
+    <a href="#services">Services</a>
+    <a href="#who">Who it is for</a>
+    <a href="#calculator">Paint calculator</a>
+  </nav>
+  <a class="btn btn-paint nav-cta" href="#quote">Request a quote</a>
+  <button class="nav-menu" id="menuBtn" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+</header>
+
+<div class="menu" id="menu" hidden>
+  <nav aria-label="Menu">
+    <a href="#layers">The paint job</a>
+    <a href="#services">Services</a>
+    <a href="#who">Who it is for</a>
+    <a href="#calculator">Paint calculator</a>
+    <a href="#quote">Request a quote</a>
+  </nav>
+</div>
+
+<main id="main">
+
+<section class="hero" id="top">
+  <div class="hero-stage" id="stage">
+    <span class="hero-light" aria-hidden="true"></span>
+    <svg class="hero-mark" id="mark" viewBox="0 0 1000 400" aria-hidden="true">
+      <text x="0" y="392" textLength="1000" lengthAdjust="spacing">OSS</text>
+    </svg>
+    <canvas class="hero-canvas" id="house" aria-hidden="true"></canvas>
+    <span class="hero-shade" aria-hidden="true"></span>
+  </div>
+
+  <div class="hero-frame">
+    <div class="hero-copy">
+      <h1>One stop for paint, painters and&nbsp;supplies.</h1>
+      <a class="btn btn-plain" href="#quote">Request a quote</a>
+    </div>
+
+    <div class="tray" id="tray" role="group" aria-label="Paint the house">
+      <p class="tray-line"><strong id="colourName">Chilli</strong> <span id="trayHint">Tap a wall to paint it</span></p>
+      <div class="chips" id="chips" role="radiogroup" aria-label="Colour"></div>
+      <div class="parts" id="parts"></div>
+    </div>
+  </div>
+</section>
+
+<section class="about" id="about">
+  <h2 class="display about-say" data-fill>Choosing paint, buying it and finding someone to put it on are usually three separate errands. <span>We made them one.</span></h2>
+  <dl class="about-rows">
+    <div><dt>The product</dt><dd>Interior and exterior paint, primer, putty and wood or metal finishes, matched to the surface they are going on.</dd></div>
+    <div><dt>The people</dt><dd>Painters for a single room, a full exterior or a site with several floors.</dd></div>
+    <div><dt>The plan</dt><dd>Help with colour, quantity and the order of work, so you buy what the walls need.</dd></div>
+  </dl>
+</section>
+
+<section class="layers" id="layers" aria-label="What goes into a paint job">
+  <div class="ly-stage">
+    <canvas id="layersCanvas" aria-hidden="true"></canvas>
+    <div class="ly-copy">
+      <h2 class="display">Most of a paint job is under the paint</h2>
+      <ol class="ly-steps" id="lySteps">
+        <li class="is-on"><h3>Bare wall</h3><p>Loose paint, cracks and damp get dealt with here. Paint over them and they come back.</p></li>
+        <li><h3>Putty</h3><p>Fills dents and hairline cracks, then gets sanded so the wall looks flat in side light.</p></li>
+        <li><h3>Primer</h3><p>Seals the surface. The colour grips better and less of it soaks in.</p></li>
+        <li><h3>First coat</h3><p>Puts the colour down. It dries patchy, and that is normal.</p></li>
+        <li><h3>Finish coat</h3><p>Evens out the colour and sets the sheen, from flat matt to something you can wipe clean.</p></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="services" id="services">
+  <div class="sv-pin">
+    <h2 class="display sv-title">What we can take on</h2>
+    <div class="sv-track" id="svTrack" tabindex="0" role="group" aria-label="Services, scrolls sideways">
+      <article class="sv-card sv-wide sv-fill"><canvas data-object="roller" aria-hidden="true"></canvas><div><h3>Interior painting</h3><p>One room or the whole place, with furniture moved and covered.</p></div></article>
+      <article class="sv-card"><canvas data-object="ladder" aria-hidden="true"></canvas><div><h3>Exterior painting</h3><p>Weatherproof coats for walls that get sun and rain all year.</p></div></article>
+      <article class="sv-card sv-dark"><canvas data-object="drops" aria-hidden="true"></canvas><div><h3>Waterproofing</h3><p>Terraces, bathrooms and outside walls, sealed before they are painted.</p></div></article>
+      <article class="sv-card sv-wide"><canvas data-object="planks" aria-hidden="true"></canvas><div><h3>Wood and metal finishes</h3><p>Doors, windows, grilles and gates, sanded back and coated.</p></div></article>
+      <article class="sv-card sv-fill"><canvas data-object="tins" aria-hidden="true"></canvas><div><h3>Paint supply</h3><p>A single tin for a touch-up or a bulk order for a site.</p></div></article>
+      <article class="sv-card"><canvas data-object="brush" aria-hidden="true"></canvas><div><h3>Tools and sundries</h3><p>Brushes, rollers, trays, tape and sandpaper to go with it.</p></div></article>
+    </div>
+  </div>
+</section>
+
+<section class="who" id="who">
+  <h2 class="display who-title">Pick the door that fits</h2>
+  <div class="who-list">
+    <article class="who-row">
+      <h3 class="display">Homes</h3>
+      <p>You want the place painted and would rather not manage it. Tell us the rooms and we handle paint and painters together.</p>
+      <button class="btn btn-ink" type="button" data-segment="home">Paint my home</button>
+    </article>
+    <article class="who-row">
+      <h3 class="display">Business</h3>
+      <p>Builders, offices, shops, housing societies and contractors. Bulk supply, site work and repeat maintenance on one account.</p>
+      <button class="btn btn-ink" type="button" data-segment="business">Quote my project</button>
+    </article>
+    <article class="who-row">
+      <h3 class="display">Direct</h3>
+      <p>You are painting it yourself. Order paint and tools from us and have them sent to your door.</p>
+      <button class="btn btn-ink" type="button" data-segment="direct">Send me paint</button>
+    </article>
+  </div>
+</section>
+
+<section class="calc" id="calculator">
+  <div class="calc-form">
+    <h2 class="display">How much paint do you need?</h2>
+    <div class="seg" role="radiogroup" aria-label="Units">
+      <label><input type="radio" name="unit" value="ft" checked><span>Feet</span></label>
+      <label><input type="radio" name="unit" value="m"><span>Metres</span></label>
+    </div>
+    <div class="sliders">
+      <label>Room length <output id="oL"></output><input type="range" id="rL"></label>
+      <label>Room width <output id="oW"></output><input type="range" id="rW"></label>
+      <label>Wall height <output id="oH"></output><input type="range" id="rH"></label>
+    </div>
+    <div class="steppers" id="steppers"></div>
+    <label class="check"><input type="checkbox" id="ceiling"><span>Paint the ceiling too</span></label>
+  </div>
+  <div class="calc-out">
+    <div class="tins" id="tins" aria-hidden="true"></div>
+    <p class="calc-num" aria-live="polite"><span class="display" id="litres">0</span> litres</p>
+    <p class="calc-mix" id="mix"></p>
+    <button class="btn btn-paint" type="button" id="useEstimate">Add this to my quote</button>
+    <p class="calc-note">Based on 10 square metres per litre for each coat on a smooth, primed wall. Rough walls take more. Pack sizes vary by brand.</p>
+  </div>
+</section>
+
+<section class="quote" id="quote">
+  <div class="quote-plate">
+    <div class="quote-side">
+      <h2 class="display">Tell us about the job</h2>
+      <p>Three short steps. We use your answers to prepare a quote and get in touch.</p>
+      <div class="job" aria-live="polite">
+        <h3>From your visit</h3>
+        <ul id="jobList"></ul>
+      </div>
+    </div>
+
+    <form class="lead" id="lead" novalidate>
+      <p class="lead-progress" id="progress" aria-live="polite">Step 1 of 3</p>
+      <div class="lead-bar" aria-hidden="true"><i id="bar"></i></div>
+      <p class="notice" id="notOpen" hidden>We are still setting up our inbox, so this form cannot be sent yet. Please come back soon.</p>
+
+      <fieldset class="step" data-step="1">
+        <legend>Who is the paint for?</legend>
+        <div class="options options-big">
+          <label><input type="radio" name="segment" value="home"><span><b>My home</b>Painted for me</span></label>
+          <label><input type="radio" name="segment" value="business"><span><b>My business or project</b>Supply, site work or both</span></label>
+          <label><input type="radio" name="segment" value="direct"><span><b>Just the paint</b>Delivered, I will do the rest</span></label>
+        </div>
+        <p class="err" id="err-segment" role="alert"></p>
+      </fieldset>
+
+      <fieldset class="step" data-step="2" hidden>
+        <legend>What do you need?</legend>
+        <div class="options" id="needs"></div>
+        <p class="err" id="err-needs" role="alert"></p>
+        <div class="pair">
+          <label class="field">Size of the job
+            <select name="size" id="size"></select></label>
+          <label class="field">When
+            <select name="when">
+              <option>Just planning</option><option>This week</option><option>This month</option><option>In the next 3 months</option>
+            </select></label>
+        </div>
+        <label class="field">Anything else <small>Optional</small>
+          <textarea name="message" rows="3" maxlength="1000"></textarea></label>
+      </fieldset>
+
+      <fieldset class="step" data-step="3" hidden>
+        <legend>Where do we send the quote?</legend>
+        <label class="field">Your name
+          <input name="name" autocomplete="name" maxlength="80" aria-describedby="err-name"></label>
+        <p class="err" id="err-name" role="alert"></p>
+        <label class="field" id="companyField" hidden>Company <small>Optional</small>
+          <input name="company" autocomplete="organization" maxlength="120"></label>
+        <div class="pair">
+          <div><label class="field">Phone, with country code
+            <input name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="24" aria-describedby="err-phone"></label>
+            <p class="err" id="err-phone" role="alert"></p></div>
+          <div><label class="field">City or area
+            <input name="city" autocomplete="address-level2" maxlength="80" aria-describedby="err-city"></label>
+            <p class="err" id="err-city" role="alert"></p></div>
+        </div>
+        <label class="field">Email <small>Optional</small>
+          <input name="email" type="email" autocomplete="email" maxlength="120" aria-describedby="err-email"></label>
+        <p class="err" id="err-email" role="alert"></p>
+        <label class="trap" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+        <label class="check"><input type="checkbox" name="consent" aria-describedby="err-consent"><span>OSS may contact me about this request. <a href="privacy.html">How we use your details</a></span></label>
+        <p class="err" id="err-consent" role="alert"></p>
+      </fieldset>
+
+      <p class="notice notice-bad" id="sendError" role="alert" hidden></p>
+      <div class="lead-actions">
+        <button class="btn btn-line" type="button" id="back" hidden>Back</button>
+        <button class="btn btn-ink" type="submit" id="next">Next</button>
+      </div>
+    </form>
+
+    <div class="done" id="done" tabindex="-1" hidden>
+      <span class="done-swatch" aria-hidden="true"></span>
+      <h3 class="display">Got it. Thank you.</h3>
+      <p id="doneText"></p>
+      <button class="btn btn-line" type="button" id="again">Send another request</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <p class="foot-mark display" aria-hidden="true">OSS</p>
+  <p>One stop solution for paint, painters and supplies.</p>
+  <nav aria-label="Footer"><a href="#services">Services</a><a href="#calculator">Paint calculator</a><a href="#quote">Request a quote</a><a href="privacy.html">Privacy</a></nav>
+</footer>
+
+<noscript><p class="noscript">This page needs JavaScript to send a quote request.</p></noscript>
+
+<script src="config.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js" defer></script>
+<script src="js/app.js" type="module"></script>
+<script src="js/motion.js" type="module"></script>
+</body>
+</html>
