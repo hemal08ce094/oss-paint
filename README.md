@@ -3,13 +3,14 @@
 Website for OSS, a one stop solution for paint, painters and supplies. Plain HTML, CSS and JavaScript, no build step. Hosted on GitHub Pages.
 
 - `index.html`, `style.css`: the page
-- `service.html`, `js/service.js`: price comparison for each service (`service.html?s=interior`)
+- `service.html`, `js/service.js`: the products for each service (`service.html?s=interior`)
 - `js/prices.js`: the starting price list for India, with sources and the date each was read
 - `js/market.js`: reads prices, from the Google Sheet when it is connected and from `js/prices.js` until then
-- `js/products.js`: the product list in four groups
+- `js/products.js`: the product lists
 - `js/cart.js`, `js/lead.js`: the cart and sending leads
 - `img/logo.svg`: the OSS logo. On the home page a pen path in `index.html` writes it out
-- `js/state.js`, `js/scenes.js`: colours, and painting the walls in the two hero photos
+- `js/state.js`, `js/scenes.js`: colours, the five houses, and painting the walls in the hero photos
+- `js/mixer.js`: the colour mixer
 - `js/app.js`: colour picker, calculator and quote form
 - `js/tins.js`, `img/tins/`: the buckets in the calculator, rendered in Blender for this site
 - `js/motion.js`: scroll motion (GSAP, Lenis)
@@ -24,7 +25,11 @@ Never commit lead data. This repository is public.
 
 Photos are from Unsplash, under the [Unsplash License](https://unsplash.com/license). Some are cropped, recoloured or extended for this site. They are stock photos, not OSS projects.
 
-- Villa outside: https://unsplash.com/photos/SRnulgSckqo
+- Arched villa: https://unsplash.com/photos/SRnulgSckqo
+- Balcony villa: https://unsplash.com/photos/3nchTtMbn0s (lamp post removed, new sky)
+- Modern duplex: https://unsplash.com/photos/GHlwOXqb8SU (a computer render by its author)
+- Tiled-roof house: https://unsplash.com/photos/PWE4ZwPmmd8
+- Terrace house: https://unsplash.com/photos/tiK_DGWSDFY (more sky)
 - Blue room inside: https://unsplash.com/photos/ThfqouCM2EI
 - Interior painting: https://unsplash.com/photos/zJdHLa4yGZI
 - Exterior painting: https://unsplash.com/photos/ddzrK5r1N6o

@@ -10,12 +10,21 @@ export const COLOURS = [
   { id: 'slate',    name: 'Wet slate',    hex: '#3B4449', back: '#8F4310', back2: '#B4611F' },
 ];
 
+// The houses behind the arrows. A part's id is also its file name in img/. The lead part paints itself first.
+// view is where the house stands in its photo (left, right, top, bottom, as fractions), so the page can frame all of it.
+const house = (id, name, view, alt, parts) => ({ id, name, view, alt, parts: parts.map(([file, label], i) => ({ id: `${id}-${file}`, scene: 'outside', house: id, name: label, lead: !i })) });
+export const HOUSES = [
+  house('outside', 'Arched villa', [.2, .731, .568, 1], 'A white villa with arched windows, a balcony and a tiled roof', [['tower', 'Main walls'], ['wing', 'Side wing'], ['trim', 'Arches and trim']]),
+  house('terrace', 'Terrace house', [.175, .835, .557, 1], 'A white two-storey house with a curved balcony, outside stairs and green shutters', [['wall', 'Main walls'], ['trim', 'Roof edge'], ['door', 'Shutters']]),
+  house('duplex', 'Modern duplex', [.202, .915, .6, .99], 'A modern two-storey house with wide balconies and dark stone pillars', [['wall', 'Main walls'], ['band', 'Balconies'], ['trim', 'Side panel']]),
+  house('pondy', 'Balcony villa', [0, .775, .565, 1], 'A yellow villa with white railings, a wooden balcony and clay tile awnings', [['wall', 'Main walls'], ['wing', 'Veranda side'], ['trim', 'Railings and trim']]),
+  house('tiled', 'Tiled-roof house', [.128, .88, .659, .97], 'A single-storey white house with a clay tile roof and yellow window frames', [['wall', 'Main walls'], ['trim', 'Frames and borders'], ['door', 'Shutters and gate']]),
+];
+
 export const PARTS = [
-  { id: 'tower',  scene: 'outside', name: 'Main walls', lead: true },
-  { id: 'wing',   scene: 'outside', name: 'Side wing' },
-  { id: 'trim',   scene: 'outside', name: 'Arches and trim' },
-  { id: 'accent', scene: 'inside',  name: 'Accent wall', lead: true },
-  { id: 'room',   scene: 'inside',  name: 'Walls and ceiling' },
+  ...HOUSES.flatMap(h => h.parts),
+  { id: 'inside-accent', scene: 'inside', name: 'Accent wall', lead: true },
+  { id: 'inside-room', scene: 'inside', name: 'Walls and ceiling' },
 ];
 
 export const bus = new EventTarget();
@@ -24,9 +33,13 @@ export const on = (type, fn) => bus.addEventListener(type, e => fn(e.detail));
 
 export const state = {
   colour: COLOURS[0],
+  house: HOUSES[0],
   painted: {},        // part id -> colour, only what the visitor painted
   estimate: null,
 };
+
+// The parts of the photo on show: the room, or the house the arrows have stopped at.
+export const onShow = scene => PARTS.filter(p => p.scene === scene && (scene === 'inside' || p.house === state.house.id));
 
 const lum = hex => {
   const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
@@ -39,16 +52,40 @@ export const contrast = (a, b) => {
 };
 
 const INK = '#12201F', WHITE = '#FFFFFF';
+const hexOf = rgb => '#' + rgb.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
+// hue 0 to 360, the rest 0 to 1
+export const fromHsv = ([h, sat, v]) => hexOf([5, 3, 1].map(n => { const k = (n + h / 60) % 6; return v - v * sat * Math.max(0, Math.min(k, 4 - k, 1)); }));
+export function toHsv(hex) {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255), v = Math.max(r, g, b), d = v - Math.min(r, g, b);
+  const h = !d ? 0 : v === r ? ((g - b) / d + 6) % 6 : v === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, v ? d / v : 0, v];
+}
+const HUES = [[14, 'red'], [40, 'orange'], [68, 'yellow'], [95, 'lime green'], [158, 'green'], [192, 'teal'], [250, 'blue'], [290, 'violet'], [342, 'pink'], [361, 'red']];
+// A plain name, so a mixed colour can be read out on the phone.
+export function nameOf(hex) {
+  const [h, sat, v] = toHsv(hex);
+  if (sat < .08) return v > .93 ? 'White' : v > .72 ? 'Light grey' : v > .4 ? 'Grey' : 'Charcoal';
+  const hue = HUES.find(([top]) => h < top)[1];
+  if (h >= 14 && h < 68 && v > .8 && sat < .35) return sat < .18 ? 'Off white' : 'Cream';
+  if (h < 45 && v < .72) return v < .4 ? 'Dark brown' : sat < .4 ? 'Taupe' : 'Brown';
+  return v < .5 ? `Deep ${hue}` : sat < .38 ? `Pale ${hue}` : sat < .56 ? `Soft ${hue}` : v > .85 ? `Bright ${hue}` : `Rich ${hue}`;
+}
+// A mixed colour gets its own dark background from the other side of the wheel, dark enough for white text.
+export function mixed(hex) {
+  const [h, sat] = toHsv(hex), dark = (v, min) => { let c; do { c = fromHsv([(h + 180) % 360, sat < .08 ? .25 : .62, v]); v -= .02; } while (contrast(c, WHITE) < min); return c; };
+  return { id: 'mix', name: nameOf(hex), hex, back: dark(.46, 8), back2: dark(.64, 4.8) };
+}
+
 // The colour follows the visitor to the service pages for this visit only.
 export function savedColour() {
-  try { return COLOURS.find(c => c.id === sessionStorage.getItem('oss-colour')) || COLOURS[0]; } catch { return COLOURS[0]; }
+  try { const v = sessionStorage.getItem('oss-colour') || ''; return /^#[0-9A-F]{6}$/.test(v) ? mixed(v) : COLOURS.find(c => c.id === v) || COLOURS[0]; } catch { return COLOURS[0]; }
 }
 export function setColour(colour) {
   state.colour = colour;
-  try { sessionStorage.setItem('oss-colour', colour.id); } catch { /* storage blocked */ }
+  try { sessionStorage.setItem('oss-colour', colour.id === 'mix' ? colour.hex : colour.id); } catch { /* storage blocked */ }
   const s = document.documentElement.style;
   s.setProperty('--paint', colour.hex);
-  s.setProperty('--on-paint', contrast(colour.hex, WHITE) >= 4.5 ? WHITE : INK);
+  s.setProperty('--on-paint', [WHITE, INK, '#000000'].find(t => contrast(colour.hex, t) >= 4.5));
   s.setProperty('--back', colour.back);
   s.setProperty('--back-2', colour.back2);
   emit('colour', colour);
@@ -58,7 +95,13 @@ export function paintPart(id, colour = state.colour, origin = null) {
   state.painted[id] = colour;
   emit('paint', { id, colour, origin });
 }
-export function resetHouse() {
-  state.painted = {};
-  emit('reset');
+// Takes the paint off the photo on show and leaves the other houses as they are.
+export function resetHouse(scene) {
+  const ids = onShow(scene).map(p => p.id);
+  ids.forEach(id => delete state.painted[id]);
+  emit('reset', ids);
+}
+export function showHouse(house) {
+  state.house = house;
+  emit('house', house);
 }

@@ -1,26 +1,24 @@
-// Turns price rows into what the service pages show, and keeps them in step with the sheet.
+// Turns price rows into the product lists, and keeps them in step with the sheet.
 import { GUIDE, PRICES } from './prices.js';
 import { endpoint } from './lead.js';
 
+// What each service page shows. `group` is the list of products on it; Paint supply has none, so it shows all four with tabs.
 export const SERVICES = {
-  interior: { title: 'Interior painting', photo: 'sv-interior', pos: '50% 45%', line: 'One room or the whole home, with furniture moved and covered.',
-    ask: { kind: 'choice', label: 'Size of home', start: '2 BHK' } },
-  exterior: { title: 'Exterior painting', photo: 'sv-exterior', pos: '50% 45%', line: 'Weatherproof coats for walls that take sun and monsoon every year.',
-    ask: { kind: 'amount', label: 'Outside wall area', unit: 'sq ft', one: 'sq ft', start: 1500, min: 50, max: 100000, step: 50 } },
-  waterproofing: { title: 'Waterproofing', photo: 'sv-waterproofing', pos: '50% 32%', line: 'Terraces, bathrooms and outside walls, sealed before the monsoon finds them.',
-    ask: { kind: 'amount', label: 'Terrace area', unit: 'sq ft', one: 'sq ft', start: 800, min: 20, max: 100000, step: 20 } },
-  'wood-metal': { title: 'Wood and metal finishes', photo: 'sv-wood-metal', pos: '50% 52%', line: 'Doors, windows, grilles and gates, sanded back and coated.',
-    ask: { kind: 'amount', label: 'Area to finish', hint: 'A standard door, both sides, is about 42 sq ft.', unit: 'sq ft', one: 'sq ft', start: 42, min: 5, max: 20000, step: 1 } },
-  paint: { title: 'Paint supply', photo: 'sv-paint', pos: '50% 62%', shop: true, line: 'A single tin for a touch-up or a bulk order for a site.' },
-  tools: { title: 'Tools and sundries', photo: 'sv-tools', pos: '50% 78%', shop: true, line: 'Brushes, rollers, trays and tape to go with it.' },
+  interior: { title: 'Interior painting', heading: 'Interior paint products', group: 'interior', photo: 'sv-interior', pos: '50% 45%', line: 'One room or the whole home, with furniture moved and covered.' },
+  exterior: { title: 'Exterior painting', heading: 'Exterior paint products', group: 'exterior', photo: 'sv-exterior', pos: '50% 45%', line: 'Weatherproof coats for walls that take sun and monsoon every year.' },
+  waterproofing: { title: 'Waterproofing', heading: 'Waterproofing products', group: 'waterproofing', photo: 'sv-waterproofing', pos: '50% 32%', line: 'Terraces, bathrooms and outside walls, sealed before the monsoon finds them.' },
+  'wood-metal': { title: 'Wood and metal finishes', heading: 'Wood finish products', group: 'wood', photo: 'sv-wood-metal', pos: '50% 52%', line: 'Doors, windows, grilles and gates, sanded back and coated.' },
+  paint: { title: 'Paint supply', heading: 'Paint and finishes', photo: 'sv-paint', pos: '50% 62%', line: 'A single tin for a touch-up or a bulk order for a site.' },
+  tools: { title: 'Tools and sundries', heading: 'Tools and sundries', group: 'tools', photo: 'sv-tools', pos: '50% 78%', line: 'Brushes, rollers, trays and tape to go with it.' },
 };
 
-// The four product groups, with the service name each one has in the sheet.
+// The product groups, with the service name each one has in the sheet.
 export const GROUPS = {
   interior: { label: 'Interior paint', sheet: 'Interior paint products', photo: 'sv-interior', pos: '50% 40%' },
   exterior: { label: 'Exterior paint', sheet: 'Exterior paint products', photo: 'sv-exterior', pos: '30% 50%' },
   wood: { label: 'Wood finish', sheet: 'Wood finish products', photo: 'sv-wood-metal', pos: '50% 45%' },
   waterproofing: { label: 'Waterproofing', sheet: 'Waterproofing products', photo: 'sv-waterproofing', pos: '50% 20%' },
+  tools: { label: 'Tools', sheet: 'Tools and sundries', photo: 'sv-tools', pos: '50% 70%' },
 };
 
 const text = (v, max) => String(v ?? '').trim().slice(0, max);
@@ -28,28 +26,17 @@ const slugOf = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g
 const price = v => { const n = typeof v === 'number' ? v : parseFloat(String(v ?? '').replace(/[₹,\s]/g, '')); return Number.isFinite(n) && n > 0 && n < 1e8 ? n : null; };
 const link = v => { try { const u = new URL(v); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch { return ''; } };
 
-// A row somebody is halfway through typing is left out instead of breaking the page.
+// A row somebody is halfway through typing is left out instead of breaking the page,
+// and so is any row that is not a product.
 function read(rows) {
-  const out = Object.fromEntries(Object.keys(SERVICES).map(k => [k, []]));
+  const out = [];
   rows.forEach(r => {
     const [service, by, name, details, size] = [0, 1, 2, 3, 4].map(i => text(r[i], i === 3 ? 240 : 90));
     const group = Object.keys(GROUPS).find(k => GROUPS[k].sheet.toLowerCase() === service.toLowerCase());
-    const slug = group ? 'paint' : Object.keys(SERVICES).find(k => SERVICES[k].title.toLowerCase() === service.toLowerCase());
-    let lo = price(r[5]), top = price(r[6]);
-    if (!slug || (slug === 'paint' && (!group || !name)) || !by || !lo) return;
-    const svc = SERVICES[slug], list = out[slug];
-    // a product has one price, so its highest price can stay empty
-    if (svc.shop) top = top && top > lo ? top : lo;
-    const p = top ? [lo, top].sort((a, b) => a - b) : [lo];
-    const base = { by, name, details, gst: text(r[7], 40), url: link(r[8]), checked: text(r[9], 20) };
-    if (svc.ask?.kind === 'choice') {
-      if (!size) return;
-      const id = slugOf(`${by} ${name}`), same = list.find(x => x.id === id);
-      same ? (same.price[size] = p) : list.push({ ...base, id, price: { [size]: p } });
-    } else {
-      const id = slugOf(`${by} ${name} ${svc.shop ? size : ''}`);
-      if (!list.some(x => x.id === id)) list.push({ ...base, id, group, size, litres: +(/^([\d.]+)\s*l(itres?)?$/i.exec(size)?.[1] || 0), rate: p });
-    }
+    const lo = price(r[5]), top = price(r[6]), id = slugOf(`${by} ${name} ${size}`);
+    if (!group || !name || !by || !lo || out.some(x => x.id === id)) return;
+    out.push({ id, group, by, name, details, size, gst: text(r[7], 40), url: link(r[8]), checked: text(r[9], 20),
+      litres: +(/^([\d.]+)\s*l(itres?)?$/i.exec(size)?.[1] || 0), rate: [lo, top > lo ? top : lo] });
   });
   return out;
 }

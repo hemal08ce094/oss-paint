@@ -1,10 +1,11 @@
 // Works without the motion libraries: painting, colours, menu, calculator, quote form.
-import { COLOURS, PARTS, on, paintPart, resetHouse, savedColour, setColour, state } from './state.js';
+import { COLOURS, PARTS, on, onShow, paintPart, resetHouse, savedColour, setColour, state } from './state.js';
 import { guide, watchPrices } from './market.js';
 import { money } from './money.js';
 import { nudge, showTins } from './tins.js';
 import { endpoint, newId, phoneOk, phoneText, send, source } from './lead.js';
 import { startScenes } from './scenes.js';
+import { startMixer } from './mixer.js';
 import { adopt, cartText, items, open as openCart, totalText } from './cart.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -13,9 +14,10 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 /* ---------------------------------------------------------------- colours */
 const chips = $('#chips');
 let scene = 'outside';
-const last = { outside: 'tower', inside: 'accent' };
+const last = {};   // photo -> the wall touched last on it
+const wall = () => last[scene === 'inside' ? scene : state.house.id] || onShow(scene)[0].id;
 // A new colour goes straight onto the wall you touched last, so every swatch does something.
-function pick(c) { setColour(c); paintPart(last[scene]); }
+function pick(c) { setColour(c); paintPart(wall()); }
 COLOURS.forEach((c, i) => {
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'chip'; b.style.setProperty('--c', c.hex);
@@ -35,42 +37,46 @@ on('colour', c => {
   $('meta[name="theme-color"]').content = c.back;
   [...chips.children].forEach((b, i) => {
     const sel = COLOURS[i] === c;
-    b.setAttribute('aria-checked', sel); b.tabIndex = sel ? 0 : -1;
+    b.setAttribute('aria-checked', sel); b.tabIndex = sel || (c.id === 'mix' && !i) ? 0 : -1;
   });
+  $('#mixBtn').classList.toggle('is-on', c.id === 'mix');
 });
 
-const parts = $('#parts');
-PARTS.forEach(p => {
-  const b = document.createElement('button');
-  b.type = 'button'; b.textContent = p.name; b.dataset.part = p.id; b.hidden = p.scene !== scene;
-  b.setAttribute('aria-label', `Paint ${p.name.toLowerCase()}`);
-  b.addEventListener('click', () => paintPart(p.id));
-  parts.append(b);
-});
-const strip = document.createElement('button');
-strip.type = 'button'; strip.textContent = 'Undo all'; strip.hidden = true;
-strip.addEventListener('click', () => { resetHouse(); hint(); });
-parts.append(strip);
-
-const hint = () => { $('#trayHint').textContent = state.painted[last[scene]] ? `on the ${part(last[scene]).name.toLowerCase()}` : 'Tap a dot to paint'; };
-const part = id => PARTS.find(p => p.id === id);
-const place = p => `${p.scene === 'inside' ? 'Inside' : 'Outside'}, ${p.name.toLowerCase()}`;
+const parts = $('#parts'), part = id => PARTS.find(p => p.id === id);
+function drawParts() {
+  parts.textContent = '';
+  onShow(scene).forEach(p => {
+    const b = document.createElement('button'), c = state.painted[p.id];
+    b.type = 'button'; b.textContent = p.name; b.dataset.part = p.id;
+    b.setAttribute('aria-label', `Paint ${p.name.toLowerCase()}`);
+    if (c) { b.style.setProperty('--c', c.hex); b.classList.add('is-painted'); }
+    b.addEventListener('click', () => paintPart(p.id));
+    parts.append(b);
+  });
+  const undo = document.createElement('button');
+  undo.type = 'button'; undo.textContent = 'Undo all'; undo.id = 'undo'; undo.hidden = !onShow(scene).some(p => state.painted[p.id]);
+  undo.addEventListener('click', () => { resetHouse(scene); $('button', parts).focus({ preventScroll: true }); });
+  parts.append(undo);
+}
+drawParts();
+const hint = () => { $('#trayHint').textContent = state.painted[wall()] ? `on the ${part(wall()).name.toLowerCase()}` : 'Tap a dot to paint'; };
+// The quote carries the house on show and the room. Paint tried on the other houses stays on them.
+const chosen = () => Object.entries(state.painted).filter(([id]) => [...onShow('outside'), ...onShow('inside')].some(p => p.id === id));
+const place = p => `${p.scene === 'inside' ? 'Inside' : state.house.name}, ${p.name.toLowerCase()}`;
 on('paint', ({ id, colour, demo }) => {
   if (demo) return;
-  strip.hidden = false; last[part(id).scene] = id; hint();
-  const b = $(`[data-part="${id}"]`); b.style.setProperty('--c', colour.hex); b.classList.add('is-painted');
+  const p = part(id); last[p.house || p.scene] = id; hint();
+  const b = $(`[data-part="${id}"]`);
+  if (b) { b.style.setProperty('--c', colour.hex); b.classList.add('is-painted'); $('#undo').hidden = false; }
   drawJob();
 });
-on('reset', () => {
-  strip.hidden = true;
-  $$('[data-part]').forEach(b => b.classList.remove('is-painted'));
-  drawJob();
-});
+on('mixed', () => { drawParts(); drawJob(); });
+const redraw = () => { drawParts(); hint(); drawJob(); };
+on('reset', redraw); on('house', redraw);
 function setScene(s) {
   if (s === scene) return;
-  scene = s; hint();
+  scene = s; hint(); drawParts();
   $$('[data-go]').forEach(b => b.setAttribute('aria-pressed', b.dataset.go === s));
-  $$('[data-part]').forEach(b => { b.hidden = part(b.dataset.part).scene !== s; });
 }
 const hero = $('#top');
 addEventListener('scroll', () => setScene(scrollY > hero.offsetHeight * .24 ? 'inside' : 'outside'), { passive: true });
@@ -79,6 +85,7 @@ $$('[data-go]').forEach(b => b.addEventListener('click', () => {
   window.lenis ? window.lenis.scrollTo(y, { duration: 1.1 }) : scrollTo(0, y);
 }));
 startScenes();
+startMixer({ wall });
 
 /* ------------------------------------------------------------------- menu */
 const menu = $('#menu'), menuBtn = $('#menuBtn');
@@ -200,7 +207,7 @@ function drawJob() {
     }
     ul.append(li);
   };
-  const painted = Object.entries(state.painted);
+  const painted = chosen();
   painted.forEach(([id, c]) => row(`${c.name}. ${place(part(id))}`, c.hex));
   if (state.estimate) row(state.estimate.text, null, () => { state.estimate = null; drawJob(); });
   const n = items().length;
@@ -291,7 +298,7 @@ function payload() {
     id: leadId, type: TYPE[fields.segment.value],
     name: val('name'), phone: phoneText(val('phone')), email: val('email'), company: fields.segment.value === 'business' ? val('company') : '', city: val('city'),
     needs: $$('[name=needs]:checked').map(i => i.value).join(', '), size: val('size'), when: val('when'), message: val('message'),
-    colours: Object.entries(state.painted).map(([id, c]) => `${place(part(id))}: ${c.name} ${c.hex}`).join('; '),
+    colours: chosen().map(([id, c]) => `${place(part(id))}: ${c.name} ${c.hex}`).join('; '),
     estimate: state.estimate ? `${state.estimate.text} (${state.estimate.mix})` : '',
     consent: fields.consent.checked,
     cart: cartText(), cartTotal: totalText(), source: source(),

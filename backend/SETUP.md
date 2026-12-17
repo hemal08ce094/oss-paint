@@ -28,12 +28,12 @@ You can make them the owner later from the same **Share** box. Keep yourself as 
 
 Edit the `Prices` tab. The website picks up the change the next time a page is opened. A page that is already open updates within about a minute.
 
-- **Service**: pick one from the list.
-- **Size**: `1 BHK`, `2 BHK` and so on for interior painting. A new size such as `4 BHK` becomes a new button on the page. For tools and for the four product groups, write the pack size, such as `20 L`. The other services are priced per sq ft.
-- **Lowest price** and **Highest price**: numbers in rupees. For products and tools, fill in only the lowest price. For services, an empty highest price shows as "From".
+- **Service**: pick one from the list. The website shows the four product groups (`Interior paint products`, `Exterior paint products`, `Wood finish products`, `Waterproofing products`) and `Tools and sundries`. Rows for a painting service, such as `Interior painting`, stay in the sheet for your own reference and are not shown.
+- **Size**: the pack size, such as `20 L`.
+- **Lowest price** and **Highest price**: numbers in rupees. Fill in only the lowest price unless the product has a price range.
 - **Show on website**: `Yes` or `No`. `No` hides the row without deleting it.
 
-To add a row, type in the next empty row and set the last column to `Yes`. A row without a company or a lowest price stays off the website until it is complete. To add your own OSS price, use `OSS` as the company and leave the link empty.
+To add a row, type in the next empty row and set the last column to `Yes`. A row without a company, an item name or a lowest price stays off the website until it is complete. To add your own OSS price, use `OSS` as the company and leave the link empty.
 
 ## Using the sheet
 

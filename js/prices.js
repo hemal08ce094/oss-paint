@@ -1,51 +1,15 @@
 // The price list the site starts with. Once the Google Sheet is connected, its Prices tab
-// replaces this list. backend/Code.gs fills a new sheet with the same rows.
+// replaces this list. Only products and tools are shown; other services in the sheet are ignored.
 // [service, company, item, details, size, lowest, highest, GST, link, checked on]
 const D = '17 Dec 2026';
-const AP = 'https://aapkapainter.com/resources/painting-cost-calculator', VH = 'https://vishwaspaints.com/blog/complete-house-painting-costing/';
-const DP = 'https://delhipaintingcompany.com/house-painting-cost-delhi/', BP = 'https://bestpainters.in/house-painting-cost';
-const HP = 'https://www.hamarapainter.com/painting-cost-per-sqft-delhi-price-list', WP = 'https://wallpainters.in/painting-cost-calculator';
-const DE = 'https://delhipaintingcompany.com/blog/exterior-painting-cost-delhi/', DW = 'https://delhipaintingcompany.com/blog/wood-polishing-cost-delhi/';
-const HR = 'https://home-run.co/pages/price-list/all-paints', NS = 'GST not stated', GU = 'Typical rates from the company guide, not a quote.';
-const IN = 'Interior painting', EX = 'Exterior painting', WA = 'Waterproofing', WM = 'Wood and metal finishes', TS = 'Tools and sundries';
-const homes = (by, item, details, link, ...p) => p.map(([lo, hi], i) => [IN, by, item, details, `${i + 1} BHK`, lo, hi, NS, link, D]);
-const sqft = (service, by, item, details, lo, hi, gst, link) => [service, by, item, details, 'per sq ft', lo, hi, gst, link, D];
+const HR = 'https://home-run.co/pages/price-list/all-paints', NS = 'GST not stated';
+const TS = 'Tools and sundries';
 const item = (service, by, name, use, size, price, gst, link) => [service, by, name, use, size, price, '', gst, link, D];
 
 const PI = 'Interior paint products', PE = 'Exterior paint products', PW = 'Wood finish products', PD = 'Waterproofing products';
 const packs = (group, name, use, ...sizes) => sizes.map(([size, price]) => item(group, 'HomeRun', name, use, size, price, NS, HR));
 
 export const PRICES = [
-  ...homes('AapkaPainter', 'Economy repaint', 'Cleaning, primer, putty, two coats and labour.', AP, [18000, 25000], [25000, 38000], [38000, 55000]),
-  ...homes('AapkaPainter', 'Premium repaint', 'Cleaning, primer, putty, two coats and labour.', AP, [30000, 40000], [45000, 60000], [65000, 85000]),
-  ...homes('Vishwas Homes', 'Economy repaint', `Indore. ${GU}`, VH, [22000, 28000], [38000, 48000], [58000, 72000]),
-  ...homes('Vishwas Homes', 'Premium repaint', `Indore. ${GU}`, VH, [36000, 46000], [62000, 78000], [92000, 118000]),
-  ...homes('Delhi Painting Company', 'Standard repaint', `Delhi NCR. ${GU}`, DP, [15400, 23400], [21000, 30000], [46000, 58000]),
-  ...homes('Delhi Painting Company', 'Premium repaint', `Delhi NCR. ${GU}`, DP, [22000, 32500], [32000, 45000], [65000, 80000]),
-  ...homes('BestPainters', 'Standard repaint', GU, BP, [10000, 14000], [14000, 20000], [20000, 28000]),
-
-  sqft(EX, 'HamaraPainter', 'Acrylic exterior paint', 'Delhi NCR rate card.', 16, 25, NS, HP),
-  sqft(EX, 'HamaraPainter', 'Apex or Ultima weatherproof', 'Delhi NCR rate card. Scaffolding is extra.', 26, 45, NS, HP),
-  sqft(EX, 'AapkaPainter', 'Exterior paint, Delhi', 'Paint and labour.', 14, 25, 'GST included', 'https://aapkapainter.com/blog/painting-cost-in-delhi/'),
-  sqft(EX, 'AapkaPainter', 'Exterior paint, Mumbai', 'Paint and labour.', 18.5, 32, 'GST included', 'https://aapkapainter.com/blog/painting-cost-in-mumbai/'),
-  sqft(EX, 'Wallpainters', 'Economy exterior', 'From the company calculator.', 15, 22, NS, WP),
-  sqft(EX, 'Wallpainters', 'Premium exterior', 'From the company calculator.', 22, 35, NS, WP),
-  sqft(EX, 'Delhi Painting Company', 'Weather resistant paint', `Delhi NCR. ${GU}`, 18, 27, NS, DE),
-  sqft(EX, 'Vishwas Homes', 'Standard exterior', `Indore. ${GU}`, 18, 26, NS, VH),
-
-  sqft(WA, 'HamaraPainter', 'Terrace waterproofing', 'Delhi NCR rate card.', 35, 65, NS, HP),
-  sqft(WA, 'Delhi Painting Company', 'Terrace waterproofing', `Delhi NCR. ${GU}`, 50, 80, NS, DP),
-  sqft(WA, 'Houseyog', 'Chemical coating', 'Typical market rate from its guide.', 25, 60, NS, 'https://www.houseyog.com/blog/waterproofing-cost-per-sq-ft-india/'),
-  sqft(WA, 'HomeTriangle', 'Brick bat coba', 'Typical market rate from its guide.', 80, 120, NS, 'https://hometriangle.com/blogs/terrace-waterproofing-cost-in-india-2026-per-sq-ft-rates-by-method-city/'),
-  sqft(WA, 'HomeTriangle', 'PU membrane', 'Typical market rate from its guide.', 120, 220, NS, 'https://hometriangle.com/blogs/terrace-waterproofing-cost-in-india-2026-per-sq-ft-rates-by-method-city/'),
-
-  sqft(WM, 'HamaraPainter', 'Enamel on gates and grilles', 'Delhi NCR rate card.', 22, 38, NS, HP),
-  sqft(WM, 'HamaraPainter', 'Melamine polish on wood', 'Delhi NCR rate card.', 110, 170, NS, HP),
-  sqft(WM, 'HamaraPainter', 'PU polish on wood', 'Delhi NCR rate card.', 250, 420, NS, HP),
-  sqft(WM, 'Delhi Painting Company', 'Melamine polish on wood', `Material and labour. ${GU}`, 100, 160, NS, DW),
-  sqft(WM, 'Delhi Painting Company', 'PU polish on wood', `Material and labour. ${GU}`, 250, 350, NS, DW),
-  sqft(WM, 'Vishwas Homes', 'Melamine polish on wood', `Indore. ${GU}`, 35, 65, NS, VH),
-
   ...packs(PI, 'Asian Paints Tractor Sparc', 'Budget interior emulsion. White base.', ['4 L', 480], ['10 L', 1200], ['20 L', 2300]),
   ...packs(PI, 'Asian Paints Tractor Emulsion', 'Everyday interior emulsion. White base.', ['4 L', 740], ['10 L', 1718], ['20 L', 3199]),
   ...packs(PI, 'Asian Paints Apcolite Premium', 'Washable interior emulsion. White base.', ['4 L', 1390], ['10 L', 3360], ['20 L', 6370]),

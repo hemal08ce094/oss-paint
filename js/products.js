@@ -1,5 +1,5 @@
-// The product list. The paint supply page shows all four groups with tabs, and each painting
-// page shows only the products for that job.
+// The product list. The paint supply page shows all four paint groups with tabs, and every other
+// page shows only its own products.
 import { on } from './state.js';
 import { GROUPS, table } from './market.js';
 import { num } from './money.js';
@@ -10,13 +10,14 @@ export function shelf(root, only) {
   const $ = s => root.querySelector(s), sizes = {};
   let group = only || Object.keys(GROUPS)[0];
   const name = 'shelf';
-  const key = r => `paint/${r.id}`, item = r => ({ key: key(r), row: r.id, title: 'Paint supply', name: r.name, by: r.by, detail: r.size, price: r.rate, shop: true });
+  const kind = r => (r.group === 'tools' ? ['tools', 'Tools and sundries'] : ['paint', 'Paint supply']);
+  const key = r => `${kind(r)[0]}/${r.id}`, item = r => ({ key: key(r), row: r.id, title: kind(r)[1], name: r.name, by: r.by, detail: r.size, price: r.rate, shop: true });
   const inCart = r => items().some(i => i.key === key(r));
 
   function tabs() {
     $('.shelf-tabs').hidden = !!only;
     const box = $('.options'); box.textContent = '';
-    Object.entries(GROUPS).forEach(([g, { label }]) => {
+    Object.entries(GROUPS).filter(([g]) => g !== 'tools').forEach(([g, { label }]) => {
       const l = document.createElement('label'); l.innerHTML = `<input type="radio" name="${name}"><span></span>`;
       const i = l.querySelector('input'); i.value = g; i.checked = g === group; l.querySelector('span').textContent = label;
       i.addEventListener('change', () => { group = g; list(); }); box.append(l);
@@ -24,7 +25,7 @@ export function shelf(root, only) {
   }
   function list() {
     const ul = $('.shelf-list'), by = new Map(), focus = root.contains(document.activeElement) && document.activeElement.dataset.f;
-    table.paint.filter(r => r.group === group).forEach(r => { const k = `${r.name}|${r.by}`; by.set(k, [...(by.get(k) || []), r]); });
+    table.filter(r => r.group === group).forEach(r => { const k = `${r.name}|${r.by}`; by.set(k, [...(by.get(k) || []), r]); });
     const pic = $('.shelf-pic img'), src = `img/${GROUPS[group].photo}-m.webp`;
     if (pic.getAttribute('src') !== src) pic.src = src;
     pic.style.objectPosition = GROUPS[group].pos;
@@ -32,7 +33,7 @@ export function shelf(root, only) {
     by.forEach((rows, k) => {
       const li = document.createElement('li'), many = rows.length > 1;
       li.innerHTML = '<div class="shelf-name"><h3></h3><p></p><p class="shelf-by"></p></div><div class="shelf-size"></div><div class="shelf-price"><strong></strong><small></small></div><button class="btn btn-ink" type="button"></button>';
-      const q = s => li.querySelector(s), now = () => rows.find(r => r.id === sizes[k]) || rows.find(inCart) || rows[group === 'wood' ? 0 : rows.length - 1];
+      const q = s => li.querySelector(s), now = () => rows.find(r => r.id === sizes[k]) || rows.find(inCart) || rows[group === 'wood' || group === 'tools' ? 0 : rows.length - 1];
       q('h3').textContent = rows[0].name; q('.shelf-name p').textContent = rows[0].details;
       if (many) {
         const s = document.createElement('select'); s.setAttribute('aria-label', `Size of ${rows[0].name}`); s.dataset.f = `s${k}`;
@@ -61,7 +62,7 @@ export function shelf(root, only) {
   on('cart', () => [...$('.shelf-list').children].forEach(li => li.draw()));
   // new prices from the sheet
   return () => {
-    table.paint.forEach(r => { const i = items().find(x => x.key === key(r)); if (i && String(i.price) !== String(r.rate)) refresh(item(r)); });
+    table.forEach(r => { const i = items().find(x => x.key === key(r)); if (i && String(i.price) !== String(r.rate)) refresh(item(r)); });
     list();
   };
 }

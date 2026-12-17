@@ -23,7 +23,7 @@ box.className = 'cart'; box.setAttribute('aria-labelledby', 'cartTitle'); box.se
 box.innerHTML = `
   <div class="cart-in">
     <div class="cart-head"><h2 class="display" id="cartTitle">Your cart</h2><button type="button" class="cart-x">Close</button></div>
-    <p class="cart-empty">Nothing in here yet. Open a service, compare the prices and add the one you like.</p>
+    <p class="cart-empty">Nothing in here yet. Open a service and add the products you need.</p>
     <ul class="cart-list"></ul>
     <p class="cart-total"><span>Sample total</span><strong></strong></p>
     <p class="cart-note">No payment now. These are sample prices from other companies. OSS will contact you with its own price.</p>
