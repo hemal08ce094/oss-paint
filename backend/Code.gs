@@ -1,6 +1,8 @@
 /**
  * OSS lead inbox and price list. Lives inside a Google Sheet (Extensions > Apps Script).
  * Run setup() once, then deploy as a web app. Full steps: SETUP.md
+ * The next line limits the script to this one sheet, not every sheet in the account.
+ * @OnlyCurrentDoc
  */
 const SHEET = 'Leads';
 const STATUS = ['New', 'Contacted', 'Quoted', 'Won', 'Lost'];
