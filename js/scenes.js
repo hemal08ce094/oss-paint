@@ -1,7 +1,7 @@
-// The photographs a visitor can paint: five houses and a room. Each paintable part is one image:
+// The photographs a visitor can paint: five houses and five rooms. Each paintable part is one image:
 // the wall's own light and shadow in grey, its outline in the alpha channel.
 // The chosen colour is multiplied with that grey, so shadows stay where the photo has them.
-import { HOUSES, PARTS, emit, on, onShow, paintPart, showHouse, state } from './state.js?v=cc7563cb';
+import { HOUSES, PARTS, SETS, emit, on, onShow, paintPart, showPhoto, state } from './state.js?v=9aa78290';
 
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const small = matchMedia('(max-width: 760px)').matches ? '-m' : '';
@@ -36,8 +36,8 @@ function partAt(scene, x, y) {
 // The middle of the part of a wall that is in view, clear of the menu, the title and the controls.
 function middle(id, pic) {
   const m = reach.get(id), r = pic.getBoundingClientRect(), b = pic.parentElement.getBoundingClientRect();
-  const mark = state.house === HOUSES[0] && pic.parentElement.querySelector('.hero-mark')?.getBoundingClientRect(), tall = innerHeight >= innerWidth;
-  const bars = [...pic.parentElement.querySelectorAll('.turn, .house-name')].map(b => b.getBoundingClientRect());
+  const mark = state.on.outside === HOUSES[0] && pic.parentElement.querySelector('.hero-mark')?.getBoundingClientRect(), tall = innerHeight >= innerWidth;
+  const bars = [...pic.parentElement.querySelectorAll('.turn, .photo-name')].map(b => b.getBoundingClientRect());
   const open = (x, y) => {
     const px = r.left + x / m.w * r.width, py = r.top + y / m.h * r.height;
     if (px < b.left + 24 || px > b.right - 24 || py < b.top + 80 || py > b.bottom - (tall ? 262 : 30)) return false;
@@ -56,7 +56,7 @@ function middle(id, pic) {
 
 export function startScenes() {
   const pics = new Map([...document.querySelectorAll('[data-pic]')].map(el => [el.dataset.pic, el]));
-  const picOf = p => pics.get(p.house || p.scene);
+  const picOf = p => pics.get(p.photo);
   const ready = new Map();   // part id -> its outline, loaded when its photo is first wanted
   const outline = p => { if (!ready.has(p.id)) ready.set(p.id, load(p).catch(() => ready.delete(p.id))); return ready.get(p.id); };
   const outlines = scene => Promise.all(onShow(scene).map(outline));
@@ -82,57 +82,67 @@ export function startScenes() {
   Promise.all([outlines('outside'), outlines('inside')]).then(() => setTimeout(spot, REDUCED ? 0 : 1900));
   let later; addEventListener('resize', () => { clearTimeout(later); later = setTimeout(spot, 250); });
 
-  /* the arrows beside the house */
-  const stage = pics.get('outside').parentElement, name = stage.querySelector('.house-name'), turns = [...stage.querySelectorAll('.turn')];
-  const at = () => HOUSES.indexOf(state.house), next = d => HOUSES[(at() + d + HOUSES.length) % HOUSES.length];
-  let swiped = false, turning = false;
-  async function photo(h) {
-    if (pics.has(h.id)) return pics.get(h.id);
-    const pic = document.createElement('div'), img = new Image();
-    pic.className = 'pic'; pic.dataset.pic = h.id; img.alt = h.alt; img.width = 2860; img.height = 3400; ['--x0', '--x1', '--y0', '--y1'].forEach((v, i) => pic.style.setProperty(v, h.view[i])); img.src = `img/${h.id}${small}.webp${V}`;
-    await img.decode();
-    if (pics.has(h.id)) return pics.get(h.id);
-    pic.append(img); pic.hidden = true; pics.get('outside').after(pic); pics.set(h.id, pic);
-    return pic;
+  /* the arrows beside a photo: the same for the houses and the rooms */
+  let swiped = false;
+  function arrows(scene) {
+    const list = SETS[scene], stage = pics.get(list[0].id).parentElement, name = stage.querySelector('.photo-name'), turns = [...stage.querySelectorAll('.turn')];
+    const at = () => list.indexOf(state.on[scene]), next = d => list[(at() + d + list.length) % list.length], what = scene === 'inside' ? 'room' : 'house';
+    let turning = false;
+    async function photo(h) {
+      if (pics.has(h.id)) return pics.get(h.id);
+      const pic = document.createElement('div'), img = new Image();
+      pic.className = 'pic'; pic.dataset.pic = h.id; img.alt = h.alt; [img.width, img.height] = h.size; img.src = `img/${h.id}${small}.webp${V}`;
+      ['--x0', '--x1', '--y0', '--y1'].forEach((v, i) => pic.style.setProperty(v, h.view[i]));
+      await img.decode();
+      if (pics.has(h.id)) return pics.get(h.id);
+      pic.append(img); pic.hidden = true; pics.get(list[0].id).after(pic); pics.set(h.id, pic);
+      return pic;
+    }
+    const label = () => {
+      name.innerHTML = `<strong>${state.on[scene].name}</strong><span>, </span>${at() + 1} of ${list.length}`; stage.classList.toggle('is-moved', at() > 0);
+      turns.forEach(b => b.setAttribute('aria-label', `${b.dataset.turn < 0 ? 'Previous' : 'Next'} ${what}: ${next(+b.dataset.turn).name}`));
+    };
+    const ahead = () => [1, -1].forEach(n => photo(next(n)).catch(() => {}));
+    async function turn(d) {
+      if (turning) return;
+      turning = true;
+      const h = next(d), old = pics.get(state.on[scene].id), slow = setTimeout(() => { name.textContent = `Loading ${h.name.toLowerCase()}`; }, 250);
+      try {
+        const pic = await photo(h);
+        clearTimeout(slow);
+        spots.forEach((s, id) => { if (PARTS.find(p => p.id === id).scene === scene) { s.remove(); spots.delete(id); } });
+        showPhoto(h); label();
+        pic.hidden = false; pic.style.zIndex = 1;
+        if (!REDUCED) {
+          const from = d > 0 ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)';
+          pic.firstElementChild.animate([{ transform: `translateX(${d * 5}%)` }, { transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.2,.8,.2,1)' });
+          await pic.animate([{ clipPath: from }, { clipPath: 'inset(0)' }], { duration: 700, easing: 'cubic-bezier(.2,.8,.2,1)' }).finished.catch(() => {});
+        }
+        old.hidden = true; pic.style.zIndex = '';
+        await outlines(scene); spot();
+        // the colour in hand carries over, so every photo arrives with a painted wall
+        const lead = h.parts[0];
+        if (!pic.querySelector('.coat')) {
+          if (Object.keys(state.painted).length) paintPart(lead.id); else emit('paint', { id: lead.id, colour: state.colour, demo: true });
+        }
+        ahead();
+      } catch { clearTimeout(slow); name.textContent = 'That photo did not load. Try again.'; } finally { turning = false; }
+    }
+    turns.forEach(b => b.addEventListener('click', () => turn(+b.dataset.turn)));
+    label();
+    // a sideways swipe does the same as the arrows
+    let x0 = 0, y0 = 0;
+    stage.addEventListener('touchstart', e => { swiped = false; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    stage.addEventListener('touchend', e => {
+      const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+      if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+      swiped = true; setTimeout(() => { swiped = false; }, 400); turn(dx < 0 ? 1 : -1);
+    }, { passive: true });
+    return ahead;
   }
-  const label = () => { name.innerHTML = `<strong>${state.house.name}</strong><span>, </span>${at() + 1} of ${HOUSES.length}`; stage.classList.toggle('is-moved', at() > 0); turns.forEach(b => b.setAttribute('aria-label', `${b.dataset.turn < 0 ? 'Previous' : 'Next'} house: ${next(+b.dataset.turn).name}`)); };
-  async function turn(d) {
-    if (turning) return;
-    turning = true;
-    const h = next(d), old = pics.get(state.house.id), slow = setTimeout(() => { name.textContent = `Loading ${h.name.toLowerCase()}`; }, 250);
-    try {
-      const pic = await photo(h);
-      clearTimeout(slow);
-      spots.forEach((s, id) => { if (PARTS.find(p => p.id === id).scene === 'outside') { s.remove(); spots.delete(id); } });
-      showHouse(h); label();
-      pic.hidden = false; pic.style.zIndex = 1;
-      if (!REDUCED) {
-        const from = d > 0 ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)';
-        pic.firstElementChild.animate([{ transform: `translateX(${d * 5}%)` }, { transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.2,.8,.2,1)' });
-        await pic.animate([{ clipPath: from }, { clipPath: 'inset(0)' }], { duration: 700, easing: 'cubic-bezier(.2,.8,.2,1)' }).finished.catch(() => {});
-      }
-      old.hidden = true; pic.style.zIndex = '';
-      await outlines('outside'); spot();
-      // the colour in hand carries over, so every house arrives with a painted wall
-      const lead = h.parts[0];
-      if (!pic.querySelector('.coat')) {
-        if (Object.keys(state.painted).length) paintPart(lead.id); else emit('paint', { id: lead.id, colour: state.colour, demo: true });
-      }
-      [1, -1].forEach(n => photo(next(n)).catch(() => {}));
-    } catch { clearTimeout(slow); name.textContent = 'That photo did not load. Try again.'; } finally { turning = false; }
-  }
-  turns.forEach(b => b.addEventListener('click', () => turn(+b.dataset.turn)));
-  label();
-  // a sideways swipe does the same as the arrows
-  let x0 = 0, y0 = 0;
-  stage.addEventListener('touchstart', e => { swiped = false; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
-  stage.addEventListener('touchend', e => {
-    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
-    if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
-    swiped = true; setTimeout(() => { swiped = false; }, 400); turn(dx < 0 ? 1 : -1);
-  }, { passive: true });
-  // fetch the neighbours once the page has settled, unless the visitor is saving data
-  if (!navigator.connection?.saveData) addEventListener('load', () => setTimeout(() => [1, -1].forEach(n => photo(next(n)).catch(() => {})), 3500));
+  const aheadOf = { outside: arrows('outside'), inside: arrows('inside') };
+  // fetch the neighbours of a photo once it has been seen, unless the visitor is saving data
+  if (!navigator.connection?.saveData) addEventListener('load', () => setTimeout(aheadOf.outside, 3500));
 
   on('paint', async ({ id, colour, origin, demo }) => {
     spots.get(id)?.classList.add('is-off');
@@ -168,7 +178,8 @@ export function startScenes() {
   const seen = new IntersectionObserver(es => es.forEach(e => {
     if (!e.isIntersecting) return;
     seen.unobserve(e.target);
-    const p = onShow(e.target.parentElement.id)[0];
+    const scene = e.target.parentElement.id, p = onShow(scene)[0];
+    if (scene === 'inside' && !navigator.connection?.saveData) setTimeout(aheadOf.inside, 1200);
     setTimeout(() => { if (!state.painted[p.id] && !document.querySelector(`[data-coat="${p.id}"]`)) emit('paint', { id: p.id, colour: state.colour, demo: true }); }, REDUCED ? 0 : 900);
   }), { threshold: .35 });
   document.querySelectorAll('.scene-box').forEach(b => seen.observe(b));

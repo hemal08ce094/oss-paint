@@ -10,9 +10,10 @@ export const COLOURS = [
   { id: 'slate',    name: 'Wet slate',    hex: '#3B4449', back: '#8F4310', back2: '#B4611F' },
 ];
 
-// The houses behind the arrows. A part's id is also its file name in img/. The lead part paints itself first.
-// view is where the house stands in its photo (left, right, top, bottom, as fractions), so the page can frame all of it.
-const house = (id, name, view, alt, parts) => ({ id, name, view, alt, parts: parts.map(([file, label], i) => ({ id: `${id}-${file}`, scene: 'outside', house: id, name: label, lead: !i })) });
+// The houses and rooms behind the arrows. A part's id is also its file name in img/. The lead part paints itself first.
+// view is where the subject stands in its photo (left, right, top, bottom, as fractions), so the page can frame all of it.
+const photo = (scene, size) => (id, name, view, alt, parts) => ({ id, scene, size, name, view, alt, parts: parts.map(([file, label], i) => ({ id: `${id}-${file}`, scene, photo: id, name: label, lead: !i })) });
+const house = photo('outside', [2860, 3400]), room = photo('inside', [2400, 3400]);
 export const HOUSES = [
   house('outside', 'Arched villa', [.2, .731, .568, 1], 'A white villa with arched windows, a balcony and a tiled roof', [['tower', 'Main walls'], ['wing', 'Side wing'], ['trim', 'Arches and trim']]),
   house('terrace', 'Terrace house', [.175, .835, .557, 1], 'A white two-storey house with a curved balcony, outside stairs and green shutters', [['wall', 'Main walls'], ['trim', 'Roof edge'], ['door', 'Shutters']]),
@@ -21,11 +22,15 @@ export const HOUSES = [
   house('tiled', 'Tiled-roof house', [.128, .88, .659, .97], 'A single-storey white house with a clay tile roof and yellow window frames', [['wall', 'Main walls'], ['trim', 'Frames and borders'], ['door', 'Shutters and gate']]),
 ];
 
-export const PARTS = [
-  ...HOUSES.flatMap(h => h.parts),
-  { id: 'inside-accent', scene: 'inside', name: 'Accent wall', lead: true },
-  { id: 'inside-room', scene: 'inside', name: 'Walls and ceiling' },
+export const ROOMS = [
+  room('inside', 'Haveli room', [0, 1, 0, 1], 'A haveli room with scalloped arches, wooden shutters, a carved chair and a striped stone floor', [['accent', 'Accent wall'], ['room', 'Walls and ceiling']]),
+  room('living', 'Living room', [.08, .95, .61, 1], 'A living room with a grey sofa, bright cushions, a framed print and a floor lamp', [['wall', 'Main wall'], ['side', 'Side wall'], ['trim', 'Skirting']]),
+  room('bedroom', 'Bedroom', [.13, .93, .55, 1], 'A bedroom with a cane bed, two bedside tables and woven baskets on the wall', [['wall', 'Main wall'], ['side', 'Side wall'], ['trim', 'Skirting']]),
+  room('dining', 'Dining room', [.36, .97, .68, 1], 'A dining room with a round wooden table, four chairs and a garden door', [['wall', 'Main wall'], ['side', 'Garden wall']]),
+  room('guest', 'Guest room', [.01, .63, .56, 1], 'A guest room with a wooden desk, a cane chair and a woven wall hanging', [['wall', 'Main wall'], ['trim', 'Skirting']]),
 ];
+export const SETS = { outside: HOUSES, inside: ROOMS };
+export const PARTS = [...HOUSES, ...ROOMS].flatMap(h => h.parts);
 
 export const bus = new EventTarget();
 export const emit = (type, detail) => bus.dispatchEvent(new CustomEvent(type, { detail }));
@@ -33,13 +38,12 @@ export const on = (type, fn) => bus.addEventListener(type, e => fn(e.detail));
 
 export const state = {
   colour: COLOURS[0],
-  house: HOUSES[0],
+  on: { outside: HOUSES[0], inside: ROOMS[0] },   // the photo the arrows have stopped at
   painted: {},        // part id -> colour, only what the visitor painted
   estimate: null,
 };
 
-// The parts of the photo on show: the room, or the house the arrows have stopped at.
-export const onShow = scene => PARTS.filter(p => p.scene === scene && (scene === 'inside' || p.house === state.house.id));
+export const onShow = scene => state.on[scene].parts;
 
 const lum = hex => {
   const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
@@ -95,13 +99,13 @@ export function paintPart(id, colour = state.colour, origin = null) {
   state.painted[id] = colour;
   emit('paint', { id, colour, origin });
 }
-// Takes the paint off the photo on show and leaves the other houses as they are.
-export function resetHouse(scene) {
+// Takes the paint off the photo on show and leaves the other photos as they are.
+export function resetPhoto(scene) {
   const ids = onShow(scene).map(p => p.id);
   ids.forEach(id => delete state.painted[id]);
   emit('reset', ids);
 }
-export function showHouse(house) {
-  state.house = house;
-  emit('house', house);
+export function showPhoto(photo) {
+  state.on[photo.scene] = photo;
+  emit('photo', photo);
 }

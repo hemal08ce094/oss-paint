@@ -52,7 +52,7 @@ if (gsap && ScrollTrigger && !REDUCED) {
 
   // the room slides over the house, which sinks back a little
   gsap.fromTo('.scene-out .scene-box', { scale: 1 }, { scale: .94, ease: 'none', transformOrigin: '50% 100%', scrollTrigger: { trigger: '.scene-in', start: 'top bottom', end: 'top top', scrub: true } });
-  gsap.fromTo('.scene-in .pic', { yPercent: 5 }, { yPercent: 0, ease: 'none', scrollTrigger: { trigger: '.scene-in', start: 'top bottom', end: 'top top', scrub: true } });
+  gsap.fromTo('.scene-in [data-pic=inside]', { yPercent: 5 }, { yPercent: 0, ease: 'none', scrollTrigger: { trigger: '.scene-in', start: 'top bottom', end: 'top top', scrub: true } });
 
   // the statement is painted in, word by word
   const say = $('[data-fill]');

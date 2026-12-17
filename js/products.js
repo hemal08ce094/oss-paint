@@ -1,9 +1,9 @@
 // The product list. The paint supply page shows all four paint groups with tabs, and every other
 // page shows only its own products.
-import { on } from './state.js?v=cc7563cb';
-import { GROUPS, table } from './market.js?v=cc7563cb';
-import { num } from './money.js?v=cc7563cb';
-import { add, items, refresh, remove } from './cart.js?v=cc7563cb';
+import { on } from './state.js?v=9aa78290';
+import { GROUPS, table } from './market.js?v=9aa78290';
+import { num } from './money.js?v=9aa78290';
+import { add, items, refresh, remove } from './cart.js?v=9aa78290';
 
 export function shelf(root, only) {
   root.innerHTML = '<div class="shelf-pic"><img alt="" loading="lazy"></div><div class="shelf-main"><fieldset class="shelf-tabs"><legend class="sr">Product type</legend><div class="options"></div></fieldset><ul class="shelf-list"></ul><p class="cmp-none" hidden>No products listed here right now. <a href="./#quote">Ask us for a quote</a> and tell us what you need.</p><p class="cmp-status" role="status"></p></div>';

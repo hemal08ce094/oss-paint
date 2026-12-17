@@ -1,12 +1,12 @@
 // Works without the motion libraries: painting, colours, menu, calculator, quote form.
-import { COLOURS, PARTS, on, onShow, paintPart, resetHouse, savedColour, setColour, state } from './state.js?v=cc7563cb';
-import { guide, watchPrices } from './market.js?v=cc7563cb';
-import { money } from './money.js?v=cc7563cb';
-import { nudge, showTins } from './tins.js?v=cc7563cb';
-import { endpoint, newId, phoneOk, phoneText, send, source } from './lead.js?v=cc7563cb';
-import { startScenes } from './scenes.js?v=cc7563cb';
-import { startMixer } from './mixer.js?v=cc7563cb';
-import { adopt, cartText, items, open as openCart, totalText } from './cart.js?v=cc7563cb';
+import { COLOURS, PARTS, on, onShow, paintPart, resetPhoto, savedColour, setColour, state } from './state.js?v=9aa78290';
+import { guide, watchPrices } from './market.js?v=9aa78290';
+import { money } from './money.js?v=9aa78290';
+import { nudge, showTins } from './tins.js?v=9aa78290';
+import { endpoint, newId, phoneOk, phoneText, send, source } from './lead.js?v=9aa78290';
+import { startScenes } from './scenes.js?v=9aa78290';
+import { startMixer } from './mixer.js?v=9aa78290';
+import { adopt, cartText, items, open as openCart, totalText } from './cart.js?v=9aa78290';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -15,7 +15,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const chips = $('#chips');
 let scene = 'outside';
 const last = {};   // photo -> the wall touched last on it
-const wall = () => last[scene === 'inside' ? scene : state.house.id] || onShow(scene)[0].id;
+const wall = () => last[state.on[scene].id] || onShow(scene)[0].id;
 // A new colour goes straight onto the wall you touched last, so every swatch does something.
 function pick(c) { setColour(c); paintPart(wall()); }
 COLOURS.forEach((c, i) => {
@@ -55,24 +55,24 @@ function drawParts() {
   });
   const undo = document.createElement('button');
   undo.type = 'button'; undo.textContent = 'Undo all'; undo.id = 'undo'; undo.hidden = !onShow(scene).some(p => state.painted[p.id]);
-  undo.addEventListener('click', () => { resetHouse(scene); $('button', parts).focus({ preventScroll: true }); });
+  undo.addEventListener('click', () => { resetPhoto(scene); $('button', parts).focus({ preventScroll: true }); });
   parts.append(undo);
 }
 drawParts();
 const hint = () => { $('#trayHint').textContent = state.painted[wall()] ? `on the ${part(wall()).name.toLowerCase()}` : 'Tap a dot to paint'; };
-// The quote carries the house on show and the room. Paint tried on the other houses stays on them.
+// The quote carries the house and the room on show. Paint tried on the others stays on them.
 const chosen = () => Object.entries(state.painted).filter(([id]) => [...onShow('outside'), ...onShow('inside')].some(p => p.id === id));
-const place = p => `${p.scene === 'inside' ? 'Inside' : state.house.name}, ${p.name.toLowerCase()}`;
+const place = p => `${state.on[p.scene].name}, ${p.name.toLowerCase()}`;
 on('paint', ({ id, colour, demo }) => {
   if (demo) return;
-  const p = part(id); last[p.house || p.scene] = id; hint();
+  const p = part(id); last[p.photo] = id; hint();
   const b = $(`[data-part="${id}"]`);
   if (b) { b.style.setProperty('--c', colour.hex); b.classList.add('is-painted'); $('#undo').hidden = false; }
   drawJob();
 });
 on('mixed', () => { drawParts(); drawJob(); });
 const redraw = () => { drawParts(); hint(); drawJob(); };
-on('reset', redraw); on('house', redraw);
+on('reset', redraw); on('photo', redraw);
 function setScene(s) {
   if (s === scene) return;
   scene = s; hint(); drawParts();

@@ -32,7 +32,11 @@ Photos are from Unsplash, under the [Unsplash License](https://unsplash.com/lice
 - Modern duplex: https://unsplash.com/photos/GHlwOXqb8SU (a computer render by its author)
 - Tiled-roof house: https://unsplash.com/photos/PWE4ZwPmmd8
 - Terrace house: https://unsplash.com/photos/tiK_DGWSDFY (more sky)
-- Blue room inside: https://unsplash.com/photos/ThfqouCM2EI
+- Haveli room: https://unsplash.com/photos/ThfqouCM2EI
+- Living room: https://unsplash.com/photos/2dcYhvbHV-M (wall extended)
+- Bedroom: https://unsplash.com/photos/KFHsoQGT6uk (wall extended)
+- Dining room: https://unsplash.com/photos/u38d5-suSAU (picture removed, wall extended)
+- Guest room: https://unsplash.com/photos/G2JwLJM8UCo (wall extended)
 - Interior painting: https://unsplash.com/photos/zJdHLa4yGZI
 - Exterior painting: https://unsplash.com/photos/ddzrK5r1N6o
 - Waterproofing: https://unsplash.com/photos/wBMof4BVMWA
