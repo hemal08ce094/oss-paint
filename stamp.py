@@ -12,7 +12,7 @@ text = {f: MARK.sub('', open(f, encoding='utf-8').read()) for f in CODE}
 h = hashlib.sha256()
 for f in CODE:
     h.update(text[f].encode())
-for f in sorted(glob.glob('img/*')):
+for f in sorted(glob.glob('img/**/*.*', recursive=True)):
     h.update(open(f, 'rb').read())
 v = '?v=' + h.hexdigest()[:8]
 

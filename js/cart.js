@@ -1,8 +1,8 @@
 // Cart drawer, shared by the home page and the service pages.
 // First send creates a row in the lead sheet. Later changes update the cart cells of that row.
-import { emit } from './state.js';
-import { endpoint, newId, phoneOk, phoneText, send, source } from './lead.js';
-import { money, num } from './money.js';
+import { emit } from './state.js?v=cc7563cb';
+import { endpoint, newId, phoneOk, phoneText, send, source } from './lead.js?v=cc7563cb';
+import { money, num } from './money.js?v=cc7563cb';
 
 const KEY = 'oss-cart';
 const blank = () => ({ items: [], sent: null, dirty: false });

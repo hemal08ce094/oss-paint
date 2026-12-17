@@ -1,7 +1,7 @@
 // The photographs a visitor can paint: five houses and a room. Each paintable part is one image:
 // the wall's own light and shadow in grey, its outline in the alpha channel.
 // The chosen colour is multiplied with that grey, so shadows stay where the photo has them.
-import { HOUSES, PARTS, emit, on, onShow, paintPart, showHouse, state } from './state.js';
+import { HOUSES, PARTS, emit, on, onShow, paintPart, showHouse, state } from './state.js?v=cc7563cb';
 
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const small = matchMedia('(max-width: 760px)').matches ? '-m' : '';
