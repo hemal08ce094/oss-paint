@@ -48,7 +48,6 @@ if (gsap && ScrollTrigger && !REDUCED) {
 
   gsap.timeline()
     .fromTo('.scene-out .pic', { scale: 1.12 }, { scale: 1, duration: 1.8, ease: 'expo.out', clearProps: 'transform' }, 0)
-    .fromTo('.hero-mark', { yPercent: 14, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 1.2, ease: 'expo.out' }, .15)
     .fromTo('.scene-out .scene-copy > *, .tray > *', { y: 18, opacity: .01 }, { y: 0, opacity: 1, duration: .8, stagger: .06, clearProps: 'transform' }, .5);
 
   // the room slides over the house, which sinks back a little

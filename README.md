@@ -8,7 +8,7 @@ Website for OSS, a one stop solution for paint, painters and supplies. Plain HTM
 - `js/market.js`: reads prices, from the Google Sheet when it is connected and from `js/prices.js` until then
 - `js/products.js`: the product list in four groups
 - `js/cart.js`, `js/lead.js`: the cart and sending leads
-- `img/logo.svg`: the OSS mark, with a house as the middle S
+- `img/logo.svg`: the OSS logo. On the home page a pen path in `index.html` writes it out
 - `js/state.js`, `js/scenes.js`: colours, and painting the walls in the two hero photos
 - `js/app.js`: colour picker, calculator and quote form
 - `js/tins.js`, `img/tins/`: the buckets in the calculator, rendered in Blender for this site
