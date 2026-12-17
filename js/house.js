@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { on, paintPart, state } from './state.js';
+import { emit, on, paintPart, state } from './state.js';
+import { FLOORS, LETTER_O, LETTER_S, WINDOWS, trace } from './mark.js';
 
 const PLASTER = '#F4F2EC';
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -41,22 +42,12 @@ function paintable() {
 
 const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z).toNonIndexed();
 
-function roundedPath(Cls, x0, y0, x1, y1, r) {
-  const p = new Cls();
-  if (!r) { p.moveTo(x0, y0); p.lineTo(x1, y0); p.lineTo(x1, y1); p.lineTo(x0, y1); p.closePath(); return p; }
-  p.moveTo(x0 + r, y0); p.lineTo(x1 - r, y0); p.absarc(x1 - r, y0 + r, r, -Math.PI / 2, 0);
-  p.lineTo(x1, y1 - r); p.absarc(x1 - r, y1 - r, r, 0, Math.PI / 2);
-  p.lineTo(x0 + r, y1); p.absarc(x0 + r, y1 - r, r, Math.PI / 2, Math.PI);
-  p.lineTo(x0, y0 + r); p.absarc(x0 + r, y0 + r, r, Math.PI, Math.PI * 1.5);
-  return p;
-}
-
-// A wall in the XY plane with openings, extruded backwards from z = 0.
-function wall(x0, y0, x1, y1, holes = [], t = .28, r = 0) {
-  const s = roundedPath(THREE.Shape, x0, y0, x1, y1, r);
-  holes.forEach(([a, b, c, d, hr = 0]) => s.holes.push(roundedPath(THREE.Path, a, b, c, d, hr)));
-  const g = new THREE.ExtrudeGeometry(s, { depth: t - .04, bevelEnabled: true, bevelSize: .02, bevelThickness: .02, bevelSegments: 2, curveSegments: 14 });
-  return g.translate(0, 0, -t + .02);
+// An outline (rounded polygon) with openings, extruded back from zFront.
+function block(points, holes, depth, zFront) {
+  const s = trace(new THREE.Shape(), points);
+  holes.forEach(h => s.holes.push(trace(new THREE.Path(), h)));
+  return new THREE.ExtrudeGeometry(s, { depth: depth - .08, bevelEnabled: true, bevelSize: .04, bevelOffset: -.04, bevelThickness: .04, bevelSegments: 3, curveSegments: 16 })
+    .translate(0, 0, zFront - depth + .04);
 }
 
 // Lit room behind the glass, drawn once so the windows have something in them.
@@ -93,107 +84,79 @@ export function createHouse(canvas) {
   const house = new THREE.Group();
   scene.add(house);
 
-  /* ---------------------------------------------------------- the building */
-  const mats = { ground: paintable(), upper: paintable(), tower: paintable(), door: paintable() };
+  /* ------------------------------------- O, the S-shaped house, and S */
+  const mats = { top: paintable(), middle: paintable(), ground: paintable(), door: paintable(), o: paintable(), s: paintable() };
   const trim = new THREE.MeshStandardMaterial({ color: '#E9E7E0', roughness: .8, envMapIntensity: .5 });
   const dark = new THREE.MeshStandardMaterial({ color: '#1C2322', roughness: .5, metalness: .3 });
   const wood = new THREE.MeshStandardMaterial({ color: '#9A6238', roughness: .6 });
   const plinth = new THREE.MeshStandardMaterial({ color: state.colour.back2, roughness: .95, envMapIntensity: .3 });
-  const tex = roomTexture();
-  const room = new THREE.MeshBasicMaterial({ map: tex });
+  const room = new THREE.MeshBasicMaterial({ map: roomTexture() });
   const glass = new THREE.MeshPhysicalMaterial({ color: '#BFD6DA', roughness: .04, metalness: 0, transparent: true, opacity: .2, envMapIntensity: 2.2 });
 
   const picks = [];
-  const add = (geos, mat, part) => {
-    const g = mergeGeometries(geos.map(x => { const n = x.index ? x.toNonIndexed() : x; return n; }), false);
-    const m = new THREE.Mesh(g, mat);
+  const add = (geos, mat, part, parent = house) => {
+    const m = new THREE.Mesh(mergeGeometries(geos.map(g => (g.index ? g.toNonIndexed() : g)), false), mat);
     m.castShadow = m.receiveShadow = true;
     m.userData.part = part;
-    house.add(m);
-    picks.push(m);
+    parent.add(m); picks.push(m);
     return m;
   };
-  const side = (g, x) => g.rotateY(Math.PI / 2).translate(x, 0, 0);
-
-  // ground floor: x -5..3.4, front at z 2.6
-  add([
-    wall(-5, 0, 3.4, 3.1, [[-4.3, .45, -.9, 2.65], [.15, .02, 1.45, 2.6], [2.1, .9, 2.85, 2.5]]).translate(0, 0, 2.6),
-    side(wall(-2.6, 0, 3, 3.1, [[-1.8, .9, 1.6, 2.5]]), 3.4),
-    box(.28, 3.1, 5.6, -4.86, 1.55, -.2),
-    box(8.4, 3.1, .28, -.8, 1.55, -2.86),
-  ], mats.ground, 'ground');
-
-  // upper floor: a rounded frame that slides out over the drive
-  add([
-    wall(-1.7, 3.12, 6.4, 6.3, [[-1.25, 3.55, 5.95, 5.88, .42]], 1.5, .62).translate(0, 0, 3.9),
-    box(7.5, .3, 5.6, 2.35, 3.27, -.3),
-    box(7.5, .3, 5.6, 2.35, 6.15, -.3),
-    side(wall(-2.5, 3.3, 3, 6.15, [[-1.5, 3.9, 1.7, 5.6, .3]]), 6.28),
-    box(.28, 2.8, 5.4, -1.5, 4.7, -.3),
-    box(7.6, 2.8, .28, 2.4, 4.7, -2.9),
-  ], mats.upper, 'upper');
-
-  // tower and the blade wall that carries the overhang
-  add([
-    wall(-3.95, 0, -1.85, 8, [[-3.2, 4.2, -2.6, 7.2, .28]], .28).translate(0, 0, 1.5),
-    side(wall(-1.5, 0, 2.4, 8), -1.85),
-    box(.28, 8, 3.9, -3.81, 4, -.45),
-    box(2.1, 8, .28, -2.9, 4, -2.26),
-    box(2.1, .2, 3.9, -2.9, 7.9, -.45),
-    box(.34, 3.1, 3.4, 5.75, 1.55, .9),
-  ], mats.tower, 'tower');
-
-  // front door and the low garden walls
-  add([
-    box(1.26, 2.54, .1, .8, 1.29, 2.42),
-    box(3.6, 1, .3, -6.9, .5, 4.6),
-    box(.3, 1, 3.4, -8.55, .5, 2.95),
-    box(2.2, .62, .3, -3.6, .31, 5.3),
-  ], mats.door, 'door');
-
-  const plain = (geos, mat, cast = true) => {
+  const plain = (geos, mat, cast = true, parent = building) => {
     const m = new THREE.Mesh(mergeGeometries(geos.map(g => (g.index ? g.toNonIndexed() : g))), mat);
-    m.castShadow = cast; m.receiveShadow = true; house.add(m); return m;
+    m.castShadow = cast; m.receiveShadow = true; parent.add(m); return m;
   };
-  plain([box(8.7, .16, 6, -.8, 3.14, -.15), box(2.4, .14, 4.2, -2.9, 8.06, -.45), box(1.9, .1, .9, .8, 2.82, 3.05)], trim);
-  plain([box(17.4, .3, 12.4, -.7, -.16, .6)], plinth);
-  plain([box(1.9, .12, 1, .8, .05, 3.2), box(2.3, .06, 2.7, .8, .03, 4.9)], trim);
-  // timber soffit and deck of the loggia
-  plain([box(7.1, .05, 1.7, 2.35, 3.58, 3.1), box(7.1, .05, 1.7, 2.35, 5.86, 3.1)], wood);
 
-  const bars = [];
-  for (let i = 0; i <= 3; i++) bars.push(box(.06, 2.2, .08, -4.3 + i * 1.133, 1.55, 2.4));
-  bars.push(box(3.4, .06, .08, -2.6, .48, 2.4), box(3.4, .06, .08, -2.6, 2.62, 2.4));
-  for (let i = 0; i <= 5; i++) bars.push(box(.07, 2.32, .09, -1.2 + i * 1.42, 4.72, 2.35));
-  bars.push(box(.07, 1.6, .06, 2.47, 1.7, 2.4), box(.04, .5, .07, 1.2, 1.3, 2.5));
-  for (let i = 0; i <= 2; i++) bars.push(box(.06, 1.7, .06, 6.12, 4.75, -1.7 + i * 1.6));
-  plain(bars, dark);
+  const building = new THREE.Group(), letterO = new THREE.Group(), letterS = new THREE.Group();
+  house.add(building, letterO, letterS);
+  add([block(LETTER_O.outline, [LETTER_O.hole], 2.4, 1.2)], mats.o, 'o', letterO);
+  add([block(LETTER_S, [], 2.4, 1.2)], mats.s, 's', letterS);
 
-  const pane = (w, h, x, y, z, ry = 0, off = .7) => {
-    const g = new THREE.PlaneGeometry(w, h);
-    const back = new THREE.Mesh(g, room), front = new THREE.Mesh(g, glass);
-    [back, front].forEach(m => { m.position.set(x, y, z); m.rotation.y = ry; house.add(m); });
-    back.translateZ(-off); back.scale.set(1.08, 1.06, 1);
+  // three floors, each stepping to the other side: together they draw the S
+  const F = 2, D = 4.4;
+  add([block(FLOORS.top.outline, FLOORS.top.windows, D, F)], mats.top, 'top', building);
+  add([block(FLOORS.middle.outline, FLOORS.middle.windows, D, F)], mats.middle, 'middle', building);
+  add([block(FLOORS.ground.outline, FLOORS.ground.windows, D, F)], mats.ground, 'ground', building);
+  add([
+    box(1.02, 1.82, .12, .1, .93, F - .35),
+    box(1.5, .6, .3, -2.35, .3, F + 2.3), box(.3, .6, 1.9, -3.05, .3, F + 1.5),
+    box(1.3, .6, .3, 2.45, .3, F + 2.3), box(.3, .6, 1.9, 3.05, .3, F + 1.5),
+  ], mats.door, 'door', building);
+
+  const pane = (x0, y0, x1, y1, back = 1.1, bars = 0) => {
+    const w = x1 - x0, h = y1 - y0, g = new THREE.PlaneGeometry(w, h), x = (x0 + x1) / 2, y = (y0 + y1) / 2;
+    const b = new THREE.Mesh(g, room), f = new THREE.Mesh(g, glass);
+    b.position.set(x, y, F - back); f.position.set(x, y, F - .42);
+    building.add(b, f);
+    const frame = [box(w, .05, .07, x, y0 + .05, F - .4), box(w, .05, .07, x, y1 - .05, F - .4)];
+    for (let i = 0; i <= bars + 1; i++) frame.push(box(.06, h, .08, x0 + (w * i) / (bars + 1), y, F - .4));
+    plain(frame, dark);
   };
-  pane(3.4, 2.2, -2.6, 1.55, 2.4);
-  pane(.75, 1.6, 2.47, 1.7, 2.4, 0, .3);
-  pane(7.2, 2.33, 2.35, 4.72, 2.35);
-  pane(.6, 3, -2.9, 5.7, 1.3, 0, .3);
-  pane(3.4, 1.6, 3.2, 1.7, .1, Math.PI / 2, .4);
-  pane(3.2, 1.7, 6.1, 4.75, -.1, Math.PI / 2, .5);
+  WINDOWS.forEach(([x0, y0, x1, y1, bars, back]) => pane(x0, y0, x1, y1, back, bars));
+  // the same lit rooms seen from the side
+  [[8.85, 2.6, .9], [5.05, 2.6, .9], [1.25, 2.6, .9]].forEach(([y, w, h]) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), room); m.rotation.y = Math.PI / 2; m.position.set(3.01, y, -.2); building.add(m);
+    const bars = [box(.05, .06, w + .1, 3.02, y - h / 2, -.2), box(.05, .06, w + .1, 3.02, y + h / 2, -.2)];
+    for (let i = 0; i <= 3; i++) bars.push(box(.05, h, .06, 3.02, y, -.2 - w / 2 + (w * i) / 3));
+    plain(bars, dark, false);
+  });
 
-  // railing
-  const rail = [box(7.1, .05, .05, 2.35, 4.5, 3.75)];
-  for (let i = 0; i <= 34; i++) rail.push(box(.02, .9, .02, -1.15 + i * .206, 4.06, 3.75));
-  plain(rail, dark, false);
+  // terraces live in the two gaps of the S
+  const rail = (x0, x1, y) => {
+    const g = [box(x1 - x0, .05, .05, (x0 + x1) / 2, y + .62, F - .14)], n = Math.round((x1 - x0) / .2);
+    for (let i = 0; i <= n; i++) g.push(box(.022, .62, .022, x0 + ((x1 - x0) * i) / n, y + .31, F - .14));
+    return g;
+  };
+  plain([...rail(-1, 2.5, 6.24), ...rail(-2.5, 1, 2.44)], dark, false);
+  plain([box(3.7, .05, D - .5, .85, 6.23, F - D / 2), box(3.7, .05, D - .5, -.85, 2.43, F - D / 2)], wood);
+  plain([box(1.5, .1, .9, .1, 2.02, F + .35), box(1.5, .14, .8, .1, .06, F + .3), box(1.9, .06, 2.4, .1, .03, F + 1.5)], trim);
+  plain([box(.06, .3, .05, .46, .95, F - .26)], dark);
 
   /* ------------------------------------------------------------- planting */
   const leaf = new THREE.MeshStandardMaterial({ color: '#4B6B4A', roughness: .9, flatShading: true, envMapIntensity: .5 });
   const bark = new THREE.MeshStandardMaterial({ color: '#6A5140', roughness: .9 });
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const blob = (r, x, y, z) => {
-    const g = new THREE.IcosahedronGeometry(r, 2), p = g.attributes.position;
-    const k = new Map();
+    const g = new THREE.IcosahedronGeometry(r, 2), p = g.attributes.position, k = new Map();
     for (let i = 0; i < p.count; i++) {
       const key = [p.getX(i), p.getY(i), p.getZ(i)].map(v => v.toFixed(3)).join();
       if (!k.has(key)) k.set(key, .86 + rnd() * .26);
@@ -203,23 +166,32 @@ export function createHouse(canvas) {
     return g.translate(x, y, z);
   };
   const green = [];
-  for (let i = 0; i < 8; i++) green.push(blob(.42 + rnd() * .22, -8.1 + i * .42, .85 + rnd() * .25, 4 - rnd() * .5));
-  for (let i = 0; i < 5; i++) green.push(blob(.26 + rnd() * .12, -4.5 + i * .44, .55, 4.95));
-  green.push(blob(1.35, -7.1, 4.3, .6), blob(1.05, -6.1, 5, .2), blob(1, -7.7, 5.3, .1), blob(.8, -6.7, 6, .4));
-  green.push(blob(.55, 7.1, .4, 3.4), blob(.4, 7.4, .3, 2.6), blob(.45, 7.3, .35, 4.2));
+  [-2.8, -2.4, -2, 2.1, 2.5, 2.9].forEach(x => green.push(blob(.3 + rnd() * .1, x, .68, F + 1.75)));
+  green.push(blob(.36, 1.9, 6.75, 1.1), blob(.26, 2.35, 6.6, 1.2), blob(.4, -2, 3.0, 1), blob(.28, -1.5, 2.8, 1.15));
   plain(green, leaf);
-  plain([new THREE.CylinderGeometry(.11, .17, 3.8, 8).translate(-6.95, 1.9, .5)], bark);
+
+  const site = new THREE.Group(); house.add(site);
+  const slab = plain([new THREE.BoxGeometry(1, .3, 1)], plinth, true, site); slab.position.y = -.15;
+
+  // Phones get narrower letters, so the house keeps a size you can tap.
+  function arrange(small) {
+    const k = small ? .7 : 1, gap = small ? .75 : 1.25, w = 5.8 * k, x = 3 + gap + w / 2;
+    letterO.scale.x = letterS.scale.x = k;
+    letterO.position.x = -x; letterS.position.x = x;
+    slab.scale.set(2 * x + w + (small ? 1.2 : 3), 1, small ? 9 : 11);
+    slab.position.z = .8;
+    return 2 * x + w;
+  }
 
   /* --------------------------------------------------------------- lights */
   const key = new THREE.DirectionalLight('#FFEBD0', 3.1);
-  key.position.set(-9, 14, 15);
+  key.position.set(-7, 15, 16);
   key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
-  Object.assign(key.shadow.camera, { left: -14, right: 14, top: 13, bottom: -9, near: 2, far: 46 });
+  Object.assign(key.shadow.camera, { left: -16, right: 16, top: 14, bottom: -10, near: 2, far: 50 });
   key.shadow.bias = -.0004; key.shadow.normalBias = .03; key.shadow.radius = 5;
   const sky = new THREE.HemisphereLight('#FFFFFF', '#555555', .9);
   scene.add(key, sky);
-  const lamp = new THREE.PointLight('#FFC27A', 14, 7, 1.6); lamp.position.set(2.4, 4.8, 3); house.add(lamp);
 
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.ShadowMaterial({ opacity: .32 }));
   floor.rotation.x = -Math.PI / 2; floor.position.y = -.31; floor.receiveShadow = true;
@@ -233,14 +205,18 @@ export function createHouse(canvas) {
     if (!r.width || !r.height) return;
     W = r.width; H = r.height;
     const small = W < 760;
+    const wide = arrange(small);
     renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.75 : 2));
     renderer.setSize(W, H, false);
     cam.aspect = W / H;
-    // Fit the house to the plate: by width on tall frames, by height on wide ones.
+    // Keep the three letters between the menu and the controls at the bottom.
     const half = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
-    const d = Math.max(small ? 8.6 / (half * cam.aspect) : 10.4 / (half * cam.aspect), small ? 15 : 6.7 / half);
-    const dir = new THREE.Vector3(.5, .13, 1).normalize();
-    look.set(small ? -.2 : -.5, small ? 2.4 : 4.15, 0);
+    const top = 78, foot = small ? 330 : 245, free = Math.max(160, H - top - foot);
+    const unit = Math.min((W * (small ? .92 : .9)) / (wide + .6), free / 10.5);
+    const d = H / unit / (2 * half) + 2;
+    const mid = top + free / 2;
+    look.set(0, 5 - (H / 2 - mid) / unit, 0);
+    const dir = new THREE.Vector3(.13, .075, 1).normalize();
     cam.position.copy(dir.multiplyScalar(d)).add(look);
     cam.lookAt(look);
     cam.updateProjectionMatrix();
@@ -270,7 +246,7 @@ export function createHouse(canvas) {
     if (moving || now < awakeUntil) raf = requestAnimationFrame(frame);
   }
 
-  const seeds = { ground: [-1, 1.5, 2.6], upper: [2, 5, 3.9], tower: [-2.9, 6, 1.5], door: [.8, 1.2, 2.5] };
+  const seeds = { top: [3, 8.8, 2], middle: [-3, 5, 2], ground: [-3, 1.2, 2], door: [0, 1, 2], o: [-2.9, 9, 1.2], s: [2.9, 1, 1.2] };
   function spread(id, hex, origin) {
     const m = mats[id], u = m.userData.u;
     u.uA.value.copy(u.uB.value);
@@ -303,10 +279,10 @@ export function createHouse(canvas) {
     if (drag) {
       const dx = e.clientX - drag.x;
       if (Math.hypot(dx, e.clientY - drag.y) > 7) drag.moved = true;
-      base = THREE.MathUtils.clamp(drag.base + dx * .0042, -.75, .55);
+      base = THREE.MathUtils.clamp(drag.base + dx * .003, -.42, .42);
     }
     if (e.pointerType === 'mouse' && !REDUCED) {
-      turnTo = base + (e.clientX / innerWidth - .5) * .1;
+      turnTo = base + (e.clientX / innerWidth - .5) * .07;
       tiltTo = (e.clientY / innerHeight - .5) * .025;
       if (e.target === canvas && !drag) canvas.style.cursor = pick(e) ? 'pointer' : 'grab';
     } else turnTo = base;
@@ -315,7 +291,13 @@ export function createHouse(canvas) {
   addEventListener('pointerup', e => {
     if (drag && !drag.moved && e.target === canvas) {
       const hit = pick(e);
-      if (hit) { paintPart(hit.object.userData.part, state.colour, house.worldToLocal(hit.point.clone())); navigator.vibrate?.(12); }
+      if (hit) {
+        const id = hit.object.userData.part, at = hit.object.worldToLocal(hit.point.clone());
+        // the two plain letters take paint for fun; only house walls go into the quote
+        if (id === 'o' || id === 's') emit('paint', { id, colour: state.colour, origin: at, demo: true });
+        else paintPart(id, state.colour, at);
+        navigator.vibrate?.(12);
+      }
     }
     drag = null;
   });

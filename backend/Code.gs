@@ -8,7 +8,8 @@ const COLUMNS = [
   ['Received', ''], ['Status', ''], ['Assigned to', ''], ['Follow up on', ''], ['Notes', ''],
   ['Type', 'type'], ['Name', 'name'], ['Phone', 'phone'], ['Email', 'email'], ['Company', 'company'], ['City', 'city'],
   ['Needs', 'needs'], ['Size', 'size'], ['When', 'when'], ['Message', 'message'],
-  ['Colours tried', 'colours'], ['Paint estimate', 'estimate'], ['Consent', 'consent'], ['Source', 'source'], ['Lead ID', 'id'],
+  ['Colours tried', 'colours'], ['Paint estimate', 'estimate'],
+  ['Cart', 'cart'], ['Cart total', 'cartTotal'], ['Consent', 'consent'], ['Source', 'source'], ['Lead ID', 'id'],
 ];
 
 function setup() {
@@ -31,7 +32,12 @@ function doPost(e) {
     const d = JSON.parse(e.postData.contents);
     // Bots fill the hidden field. Answer ok so they do not try again.
     if (d.website) return reply({ ok: true });
-    if (!/^OSS-[A-Z0-9]{7}$/.test(d.id || '') || !['B2C', 'B2B', 'D2C'].includes(d.type)) return reply({ ok: false, error: 'invalid' });
+    if (!/^OSS-[A-Z0-9]{7}$/.test(d.id || '')) return reply({ ok: false, error: 'invalid' });
+    if (d.update === true) {
+      lock.waitLock(15000);
+      return reply(updateCart(d));
+    }
+    if (!['B2C', 'B2B', 'D2C'].includes(d.type)) return reply({ ok: false, error: 'invalid' });
     if (!d.name || String(d.phone || '').replace(/\D/g, '').length < 7 || d.consent !== true) return reply({ ok: false, error: 'incomplete' });
 
     lock.waitLock(15000);
@@ -47,7 +53,7 @@ function doPost(e) {
       if (title === 'Received') return new Date();
       if (title === 'Status') return 'New';
       if (title === 'Consent') return 'Yes';
-      return key ? text(d[key]) : '';
+      return key ? text(d[key], key === 'cart' ? 5000 : 1000) : '';
     });
     if (last + 1 > sheet.getMaxRows()) sheet.insertRowsAfter(sheet.getMaxRows(), 200);
     sheet.getRange(last + 1, 1, 1, COLUMNS.length).setValues([row]);
@@ -61,6 +67,20 @@ function doPost(e) {
   }
 }
 
+// A visitor changed a cart they already sent. Only the two cart cells are touched.
+function updateCart(d) {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET);
+  const last = sheet ? lastLeadRow(sheet) : 1;
+  if (last < 2) return { ok: false, error: 'unknown' };
+  const ids = sheet.getRange(2, COLUMNS.length, last - 1, 1).getValues();
+  const at = ids.findIndex(r => r[0] === d.id);
+  if (at < 0) return { ok: false, error: 'unknown' };
+  const col = COLUMNS.findIndex(c => c[1] === 'cart') + 1;
+  sheet.getRange(at + 2, col, 1, 2).setValues([[text(d.cart, 5000), text(d.cartTotal)]]);
+  SpreadsheetApp.flush();
+  return { ok: true };
+}
+
 // Counts real leads only, so a status picked on an empty row does not push new leads down.
 function lastLeadRow(sheet) {
   const ids = sheet.getRange(1, COLUMNS.length, sheet.getMaxRows(), 1).getValues();
@@ -69,8 +89,8 @@ function lastLeadRow(sheet) {
 }
 
 // A leading apostrophe keeps "+44..." and "=..." as plain text instead of a formula.
-function text(v) {
-  const s = String(v == null ? '' : v).slice(0, 1000);
+function text(v, max) {
+  const s = String(v == null ? '' : v).slice(0, max || 1000);
   return /^[=+\-@\t\r']/.test(s) ? "'" + s : s;
 }
 

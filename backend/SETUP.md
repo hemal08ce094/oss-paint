@@ -19,6 +19,10 @@ New leads arrive at the bottom with the status `New`. Work in the first five col
 
 For an Excel file, use **File > Download > Microsoft Excel (.xlsx)**. That is a copy from that moment, and new leads keep arriving in the Google Sheet.
 
+## Carts
+
+Someone who sends a cart from a service page gets a row like any other lead, with the `Cart` and `Cart total` columns filled in. If they change the cart later, the script updates those two cells in the same row and leaves your own columns alone. Cart totals use the sample prices on the website, so treat them as a guide to what the person wants, not a price you agreed.
+
 ## Changing the script later
 
 After editing `Code.gs` in Apps Script, use **Deploy > Manage deployments > Edit > New version**. The URL stays the same.

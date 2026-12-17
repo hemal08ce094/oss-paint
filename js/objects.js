@@ -162,7 +162,7 @@ export function drawObjects(canvases) {
 }
 
 /* ------------------------------- the wall, one layer at a time */
-export function createLayers(canvas) {
+export function createLayers(canvas, fixed) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
   const scene = stage(renderer), cam = new THREE.PerspectiveCamera(24, 1, .1, 80), root = new THREE.Group();
   scene.add(root);
@@ -217,15 +217,29 @@ export function createLayers(canvas) {
   }
   const wake = () => { if (!raf) raf = requestAnimationFrame(frame); };
   function resize() {
-    w = canvas.clientWidth; h = canvas.clientHeight; if (!w || !h) return;
+    [w, h] = fixed || [canvas.clientWidth, canvas.clientHeight]; if (!w || !h) return;
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(w, h, false);
     cam.aspect = w / h;
     const half = Math.tan(THREE.MathUtils.degToRad(12));
-    cam.position.set(0, .3, Math.max(5 / (half * cam.aspect), 3.7 / half)); cam.lookAt(0, 0, 0); cam.updateProjectionMatrix(); wake();
+    cam.position.set(0, .3, Math.max((fixed ? 4.2 : 5) / (half * cam.aspect), (fixed ? 3 : 3.7) / half)); cam.lookAt(0, 0, 0); cam.updateProjectionMatrix(); wake();
   }
   new ResizeObserver(resize).observe(canvas); resize();
   return {
     set(v) { p = v; wake(); },
+    snap(v) { p = shown = v; cancelAnimationFrame(raf); frame(); },
     recolour() { mats[2].color.copy(mix(.62)); mats[3].color.copy(mix(1)); wake(); },
   };
+}
+
+// Phones scroll past five still pictures instead of one pinned scene.
+export function drawLayerStills(canvases) {
+  const W = 480, H = 400, gl = document.createElement('canvas');
+  const wall = createLayers(gl, [W, H]);
+  const draw = () => canvases.forEach((c, i) => {
+    wall.snap(i * .2 + .09);
+    c.width = gl.width; c.height = gl.height;
+    c.getContext('2d').drawImage(gl, 0, 0);
+  });
+  on('colour', () => { wall.recolour(); draw(); });
+  draw();
 }

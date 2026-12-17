@@ -1,5 +1,7 @@
 // Works without the 3D or motion libraries: colours, menu, calculator, quote form.
-import { COLOURS, PARTS, contrast, on, paintPart, resetHouse, setColour, state } from './state.js';
+import { COLOURS, PARTS, on, paintPart, resetHouse, savedColour, setColour, state } from './state.js';
+import { endpoint, newId, phoneOk, send, source } from './lead.js';
+import { adopt, cartText, items, open as openCart, totalText } from './cart.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -139,21 +141,24 @@ const goTo = sel => (window.lenis ? window.lenis.scrollTo(sel, { duration: 1.3, 
 /* ------------------------------------------------------- what we carry over */
 function drawJob() {
   const ul = $('#jobList'); ul.textContent = '';
-  const row = (label, hex, remove) => {
+  const row = (label, hex, act, word = 'Remove') => {
     const li = document.createElement('li');
     if (hex) { const s = document.createElement('i'); s.style.background = hex; li.append(s); }
     const t = document.createElement('span'); t.textContent = label; li.append(t);
-    if (remove) {
-      const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Remove';
-      b.setAttribute('aria-label', `Remove ${label}`); b.onclick = remove; li.append(b);
+    if (act) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = word;
+      b.setAttribute('aria-label', `${word} ${label}`); b.onclick = act; li.append(b);
     }
     ul.append(li);
   };
   const painted = Object.entries(state.painted);
   painted.forEach(([id, c]) => row(`${c.name}, ${PARTS.find(p => p.id === id).name.toLowerCase()}`, c.hex));
   if (state.estimate) row(state.estimate.text, null, () => { state.estimate = null; drawJob(); });
-  if (!painted.length && !state.estimate) row('Paint the house or use the calculator and it shows up here.');
+  const n = items().length;
+  if (n) row(`Cart, ${n} ${n === 1 ? 'item' : 'items'}, ${totalText()}`, null, openCart, 'Open');
+  if (!painted.length && !state.estimate && !n) row('Paint the house, use the calculator or fill your cart and it shows up here.');
 }
+on('cart', drawJob);
 
 /* ------------------------------------------------------------------- form */
 const NEEDS = {
@@ -168,14 +173,9 @@ const SIZES = {
 };
 const TYPE = { home: 'B2C', business: 'B2B', direct: 'D2C' };
 const form = $('#lead'), fields = form.elements, steps = $$('.step'), next = $('#next'), back = $('#back');
-const endpoint = (window.OSS_CONFIG?.leadEndpoint || '').trim();
 const opened = Date.now();
 let at = 1, sending = false, leadId = newId();
 
-function newId() {
-  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  return 'OSS-' + [...crypto.getRandomValues(new Uint8Array(7))].map(n => abc[n % abc.length]).join('');
-}
 $('#notOpen').hidden = !!endpoint;
 
 function chooseSegment(seg) {
@@ -217,10 +217,10 @@ const CHECK = {
   1: () => [['segment', fields.segment.value ? '' : 'Pick one to carry on.']],
   2: () => [['needs', $$('[name=needs]:checked').length ? '' : 'Pick at least one.']],
   3: () => {
-    const digits = fields.phone.value.replace(/\D/g, '').length, mail = fields.email.value.trim();
+    const mail = fields.email.value.trim();
     return [
       ['name', fields.name.value.trim().length > 1 ? '' : 'Add your name.'],
-      ['phone', digits >= 7 && digits <= 15 && /^[\d\s()+.-]+$/.test(fields.phone.value.trim()) ? '' : 'Add a phone number we can call, for example +44 20 7946 0000.'],
+      ['phone', phoneOk(fields.phone.value) ? '' : 'Add a phone number we can call, starting with the country code.'],
       ['city', fields.city.value.trim().length > 1 ? '' : 'Add your city or area.'],
       ['email', !mail || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail) ? '' : 'That email address looks incomplete.'],
       ['consent', fields.consent.checked ? '' : 'Tick this so we can contact you.'],
@@ -238,7 +238,6 @@ back.addEventListener('click', () => show(at - 1));
 
 function payload() {
   const val = n => fields[n].value.trim();
-  const q = new URLSearchParams(location.search);
   return {
     id: leadId, type: TYPE[fields.segment.value],
     name: val('name'), phone: val('phone'), email: val('email'), company: fields.segment.value === 'business' ? val('company') : '', city: val('city'),
@@ -246,7 +245,7 @@ function payload() {
     colours: Object.entries(state.painted).map(([id, c]) => `${PARTS.find(p => p.id === id).name}: ${c.name} ${c.hex}`).join('; '),
     estimate: state.estimate ? `${state.estimate.text} (${state.estimate.mix})` : '',
     consent: fields.consent.checked,
-    source: q.get('utm_source') || (document.referrer ? new URL(document.referrer).hostname : 'direct'),
+    cart: cartText(), cartTotal: totalText(), source: source(),
     website: val('website'), seconds: Math.round((Date.now() - opened) / 1000),
   };
 }
@@ -260,14 +259,10 @@ form.addEventListener('submit', async e => {
   sending = true; next.disabled = back.disabled = true; next.textContent = 'Sending'; form.setAttribute('aria-busy', 'true');
   $('#sendError').hidden = true;
   try {
-    const stop = AbortSignal.timeout ? AbortSignal.timeout(25000) : undefined;
-    // text/plain keeps this a simple request; Apps Script cannot answer a CORS preflight
-    const r = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload()), signal: stop });
-    const j = await r.json();
-    if (!r.ok || !j.ok) throw new Error(j.error || 'rejected');
+    await send(payload());
     $('#doneText').textContent = `Your request is in, under reference ${leadId}. We will call or email you about the quote.`;
     form.hidden = true; $('#done').hidden = false; $('#done').focus({ preventScroll: true });
-    leadId = newId();
+    adopt(leadId); leadId = newId();
   } catch {
     // the same id is sent on a retry, so the sheet never gets the lead twice
     fail('That did not go through. Your answers are still here, so please send it again.');
@@ -277,5 +272,5 @@ form.addEventListener('submit', async e => {
 });
 $('#again').addEventListener('click', () => { form.reset(); $('#done').hidden = true; form.hidden = false; show(1); });
 
-setColour(COLOURS[0]);
+setColour(savedColour());
 drawJob(); show(1, false);

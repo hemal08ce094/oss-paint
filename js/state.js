@@ -11,9 +11,9 @@ export const COLOURS = [
 ];
 
 export const PARTS = [
+  { id: 'top',    name: 'Top floor' },
+  { id: 'middle', name: 'Middle floor' },
   { id: 'ground', name: 'Ground floor' },
-  { id: 'upper',  name: 'Upper floor' },
-  { id: 'tower',  name: 'Tower' },
   { id: 'door',   name: 'Door and garden wall' },
 ];
 
@@ -38,8 +38,13 @@ export const contrast = (a, b) => {
 };
 
 const INK = '#12201F', WHITE = '#FFFFFF';
+// The colour follows the visitor to the service pages for this visit only.
+export function savedColour() {
+  try { return COLOURS.find(c => c.id === sessionStorage.getItem('oss-colour')) || COLOURS[0]; } catch { return COLOURS[0]; }
+}
 export function setColour(colour) {
   state.colour = colour;
+  try { sessionStorage.setItem('oss-colour', colour.id); } catch { /* storage blocked */ }
   const s = document.documentElement.style;
   s.setProperty('--paint', colour.hex);
   s.setProperty('--on-paint', contrast(colour.hex, WHITE) >= 4.5 ? WHITE : INK);

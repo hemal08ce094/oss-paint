@@ -12,16 +12,21 @@ import('./house.js').then(({ createHouse }) => {
   house = createHouse($('#house'));
   hero.classList.add('is-ready');
   // One wall paints itself so the house explains what it does.
-  setTimeout(() => { if (!Object.keys(state.painted).length) emit('paint', { id: 'tower', colour: state.colour, demo: true }); }, REDUCED ? 0 : 1500);
+  setTimeout(() => { if (!Object.keys(state.painted).length) emit('paint', { id: 'middle', colour: state.colour, demo: true }); }, REDUCED ? 0 : 1500);
 }).catch(() => hero.classList.add('is-flat'));
 
-let layers;
+// Below this width the paint layers are a plain list that scrolls with the page.
+const WIDE = matchMedia('(min-width: 961px)');
+let layers, stills = false;
 const near = new IntersectionObserver((es, o) => {
   if (!es.some(e => e.isIntersecting)) return;
   o.disconnect();
   import('./objects.js').then(m => {
-    layers = m.createLayers($('#layersCanvas'));
-    layers.set(progress);
+    const wall = () => {
+      if (WIDE.matches && !layers) { layers = m.createLayers($('#layersCanvas')); layers.set(progress); }
+      if (!WIDE.matches && !stills) { stills = true; m.drawLayerStills($$('[data-layer]')); }
+    };
+    wall(); WIDE.addEventListener('change', wall);
     m.drawObjects($$('[data-object]'));
   }).catch(() => document.body.classList.add('no-3d'));
 }, { rootMargin: '900px' });
@@ -69,10 +74,8 @@ if (gsap && ScrollTrigger && !REDUCED) {
 
   gsap.timeline()
     .fromTo('#stage', { clipPath: 'inset(14% 18% 30% 18% round 22px)' }, { clipPath: 'inset(0% 0% 0% 0% round 22px)', duration: 1.4, ease: 'expo.inOut' }, 0)
-    .fromTo('.hero-mark', { yPercent: 24 }, { yPercent: 0, duration: 1.7, ease: 'expo.out' }, .5)
     .fromTo('.hero-copy > *, .tray > *', { y: 18, opacity: .01 }, { y: 0, opacity: 1, duration: .9, stagger: .07 }, .9);
 
-  gsap.to('.hero-mark', { y: '-16vh', ease: 'none', scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true } });
   gsap.fromTo('.hero-frame', { y: 0, opacity: 1 }, { y: '-8vh', opacity: 0, ease: 'none', immediateRender: false, scrollTrigger: { trigger: hero, start: '20% top', end: '80% top', scrub: true } });
 
   // the statement is painted in, word by word
@@ -90,9 +93,8 @@ if (gsap && ScrollTrigger && !REDUCED) {
   [...say.childNodes].forEach(wrap);
   gsap.fromTo($$('i', say), { opacity: .22 }, { opacity: 1, ease: 'none', stagger: 1, scrollTrigger: { trigger: say, start: 'top 82%', end: 'bottom 45%', scrub: .4 } });
 
-  ScrollTrigger.create({ trigger: '#layers', start: 'top top', end: 'bottom bottom', onUpdate: s => setLayers(s.progress) });
-
   const mm = gsap.matchMedia();
+  mm.add('(min-width: 961px)', () => { ScrollTrigger.create({ trigger: '#layers', start: 'top top', end: 'bottom bottom', onUpdate: s => setLayers(s.progress) }); });
   mm.add('(min-width: 961px) and (min-height: 620px)', () => {
     const track = $('#svTrack'), dist = () => Math.max(0, track.scrollWidth - innerWidth);
     document.documentElement.classList.add('pin-services');
@@ -100,13 +102,26 @@ if (gsap && ScrollTrigger && !REDUCED) {
       x: () => -dist(), ease: 'none',
       scrollTrigger: { trigger: '#services', start: 'top top', end: () => '+=' + dist(), scrub: .6, pin: '.sv-pin', invalidateOnRefresh: true },
     });
-    return () => { st.kill(); document.documentElement.classList.remove('pin-services'); };
+    // tabbing to a tile that is off to the side brings the track along
+    const follow = e => {
+      if (!e.target.matches('a:focus-visible')) return;
+      $('#services').scrollLeft = 0;
+      const x = e.target.closest('.sv-card').offsetLeft - 60, t = st.scrollTrigger;
+      scrollTo(0, t.start + Math.min(dist(), Math.max(0, x)));
+    };
+    track.addEventListener('focusin', follow);
+    return () => { track.removeEventListener('focusin', follow); st.kill(); document.documentElement.classList.remove('pin-services'); };
   });
 
   $$('.who-row').forEach(r => gsap.fromTo(r.querySelector('h3'), { xPercent: -6 }, { xPercent: 0, ease: 'none', scrollTrigger: { trigger: r, start: 'top 95%', end: 'top 45%', scrub: .5 } }));
   gsap.fromTo('.quote-plate', { scale: .94 }, { scale: 1, ease: 'none', scrollTrigger: { trigger: '.quote', start: 'top 95%', end: 'top 30%', scrub: .4 } });
 
-  document.fonts?.ready.then(() => ScrollTrigger.refresh());
+  document.fonts?.ready.then(() => {
+    ScrollTrigger.refresh();
+    // the pinned sections above change the height, so land on the linked section again
+    const t = location.hash.length > 1 && $(location.hash);
+    if (t) window.lenis?.scrollTo(t, { immediate: true, force: true, offset: /calculator|quote/.test(location.hash) ? -76 : 0 });
+  });
 } else {
   setLayers(1);
 }
