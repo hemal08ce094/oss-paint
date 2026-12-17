@@ -52,7 +52,7 @@ strip.type = 'button'; strip.textContent = 'Undo all'; strip.hidden = true;
 strip.addEventListener('click', () => { resetHouse(); hint(); });
 parts.append(strip);
 
-const hint = () => { $('#trayHint').textContent = state.painted[last[scene]] ? `on the ${part(last[scene]).name.toLowerCase()}` : 'Pick a colour or tap a wall'; };
+const hint = () => { $('#trayHint').textContent = state.painted[last[scene]] ? `on the ${part(last[scene]).name.toLowerCase()}` : 'Tap a dot to paint'; };
 const part = id => PARTS.find(p => p.id === id);
 const place = p => `${p.scene === 'inside' ? 'Inside' : 'Outside'}, ${p.name.toLowerCase()}`;
 on('paint', ({ id, colour, demo }) => {

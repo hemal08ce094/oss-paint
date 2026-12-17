@@ -62,6 +62,15 @@ body.is-locked .nav-cta{visibility:hidden}
 .pic{position:absolute;user-select:none;-webkit-user-select:none}
 .pic img{display:block;width:100%;height:auto}
 .coat{position:absolute;inset:0;background-image:var(--m);background-size:100% 100%;background-blend-mode:multiply;-webkit-mask:var(--m) 0 0/100% 100% no-repeat;mask:var(--m) 0 0/100% 100% no-repeat;pointer-events:none}
+/* the wet edge that runs ahead of a fresh coat */
+@property --r{syntax:'<length>';inherits:false;initial-value:0px}
+.wet{position:absolute;inset:0;pointer-events:none;-webkit-mask:var(--m) 0 0/100% 100% no-repeat;mask:var(--m) 0 0/100% 100% no-repeat;background:radial-gradient(circle at var(--x) var(--y),transparent calc(var(--r) - 46px),rgba(255,255,255,.16) calc(var(--r) - 30px),rgba(255,255,255,.72) calc(var(--r) - 5px),transparent var(--r))}
+/* a dot on every wall that can be painted, gone once it has been */
+.spot{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:var(--paint);border:3px solid #fff;box-shadow:0 1px 6px rgba(6,22,28,.5);pointer-events:none;transition:opacity .3s,transform .3s var(--ease),background-color .3s}
+.spot::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:2px solid #fff;animation:spot 2.4s var(--ease) infinite}
+.spot.is-off{opacity:0;transform:scale(.3)}
+@media (prefers-reduced-motion:reduce){.spot::after{animation:none;opacity:0}}
+@keyframes spot{from{transform:scale(1);opacity:.9}70%,to{transform:scale(2.1);opacity:0}}
 .scene-out .pic{width:106.7cqw;left:0;top:-47.6cqw}
 .scene-in .pic{width:100cqw;left:0;top:-35cqw}
 .scene-shade{position:absolute;inset:0;pointer-events:none;background:radial-gradient(540px 420px at 0 100%,rgba(9,22,26,.95) 22%,rgba(9,22,26,.74) 55%,rgba(9,22,26,0)),radial-gradient(760px 420px at 100% 100%,rgba(9,22,26,.95) 22%,rgba(9,22,26,.78) 58%,rgba(9,22,26,0)),radial-gradient(64% 62% at 20% 22%,rgba(6,38,58,.42) 40%,rgba(6,38,58,0)),linear-gradient(180deg,rgba(6,38,58,.6),rgba(6,38,58,.22) 130px,rgba(6,38,58,0) 40%)}
@@ -381,27 +390,33 @@ input[type=range]::-moz-range-thumb{width:18px;height:32px;border-radius:5px;bac
 @media (max-width:960px){.who-row img{order:-1;grid-column:1/-1;aspect-ratio:2}}
 /* portrait screens: the title gets its own sky, the house stands under it */
 @media (max-aspect-ratio:1/1){
-  .hero-mark{left:6cqw;width:88cqw;top:72px}
-  .scene-out .pic{width:147.3cqw;left:-20.2cqw;top:calc(90px - 38.6cqw)}
-  .scene-in .pic{width:max(156cqw,75.2cqh);left:calc(50cqw - max(156cqw,75.2cqh)*.47);top:0}
-  .scene-copy{max-width:none;right:calc(var(--inset) + 16px);left:calc(var(--inset) + 16px);bottom:252px;grid-template-columns:1fr auto;align-items:end;gap:14px}
-  .scene-copy h1,.scene-copy h2{font-size:clamp(19px,2.6vw,28px)}
-  .scene-copy .btn{padding-inline:16px;white-space:nowrap}
-  .scene-shade,.scene-in .scene-shade{background:linear-gradient(0deg,#0B181C 0,#0B181C 218px,rgba(11,24,28,.86) 320px,rgba(11,24,28,0) 450px),linear-gradient(180deg,rgba(6,38,58,.55),rgba(6,38,58,.28) 190px,rgba(6,38,58,0) 46%)}
+  .scene-box{background:#0B181C!important}
+  .hero-mark{left:6cqw;width:min(78cqw,560px);top:66px}
+  .nav:not(.is-solid) .nav-mark{visibility:hidden}
+  .hero{min-height:1080px}
+  .nav-cta{white-space:nowrap}
+  .scene-out .pic{--w:max(147.3cqw,108.4cqh - 284px);width:var(--w);left:calc(94cqw - var(--w)*.775);top:calc(52px - var(--w)*.262)}
+  .scene-in .pic{--w:max(150cqw,70cqh);width:var(--w);left:max(100cqw - var(--w),52cqw - var(--w)*.706);top:min(0px,(100cqh - 214px)*.52 - var(--w)*.647)}
+  .scene-shade,.scene-in .scene-shade{background:linear-gradient(0deg,#0B181C 214px,rgba(11,24,28,0) 254px),linear-gradient(180deg,rgba(6,38,58,.5),rgba(6,38,58,.2) 150px,rgba(6,38,58,0) 250px)}
+  .scene-in .scene-shade{background:linear-gradient(0deg,#0B181C 214px,rgba(11,24,28,0) 254px),linear-gradient(180deg,rgba(9,22,26,.7),rgba(9,22,26,0) 110px)}
+  .scene-copy{max-width:none;left:calc(var(--inset) + 16px);right:calc(var(--inset) + 16px);bottom:calc(var(--inset) + 184px);display:block}
+  .scene-copy h1,.scene-copy h2{font-size:clamp(14px,4.2vw,20px);white-space:nowrap}
+  .scene-copy .btn{display:none}
+  .tray{width:auto;height:170px;margin:-170px calc(var(--inset) + 16px) 0;bottom:calc(var(--inset) + 8px);grid-template-columns:auto 1fr;align-content:end;align-items:center;justify-items:stretch;text-align:left;gap:6px 14px}
+  .tray-line{font-size:15px;line-height:1.25}.tray-line strong{display:block;margin:0 0 2px}
+  .chips,.parts{grid-column:1/-1}
+  .chip{flex:1;width:auto;padding:3px}
+  .parts{justify-content:flex-start;flex-wrap:nowrap;gap:0 18px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px;scroll-padding:16px}
+  .parts button{flex:none}
 }
 @media (max-width:760px){
   .svc-top{min-height:420px}
   .cmp-row{grid-template-columns:1fr}
-  .tray{width:auto;height:212px;margin:-212px 24px 0;bottom:24px;justify-items:stretch;text-align:left;gap:4px}
   .side{justify-self:start;margin-bottom:6px}
-  .chip{flex:1;width:auto;padding:3px}
-  .parts{justify-content:flex-start;flex-wrap:nowrap;gap:0 18px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px;scroll-padding:16px}
-  .parts button{flex:none}
-  .parts button{font-size:15px}
 }
 @media (max-width:360px),(max-height:700px) and (max-width:600px){
-  .scene-copy h1,.scene-copy h2{font-size:17px}.scene-copy{gap:10px;bottom:246px}
 }
+@media (max-width:360px){.nav-cta{padding-inline:11px;font-size:15px}.side button{padding-inline:13px}.parts{gap:0 13px}}
 @media (max-width:420px){.cost-name b,.cost-price{font-size:23px}.cost-row{padding-inline:12px;column-gap:10px}}
 @media (max-width:600px){
   body{font-size:16px}
@@ -414,5 +429,5 @@ input[type=range]::-moz-range-thumb{width:18px;height:32px;border-radius:5px;bac
   .ly-steps p{max-height:none!important;opacity:1!important}
 }
 @media (prefers-reduced-motion:reduce) and (min-width:961px){.layers{height:100svh;min-height:760px}}
-/* The hero has its own quote button, so the one in the bar waits until you scroll. */
-.nav:not(.is-solid) .nav-cta{display:none}
+/* The hero has its own quote button, so the one in the bar waits until you scroll. Upright screens use the bar's button instead. */
+@media (min-aspect-ratio:1/1){.nav:not(.is-solid) .nav-cta{display:none}}

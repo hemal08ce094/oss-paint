@@ -32,6 +32,26 @@ function partAt(scene, x, y) {
   return best;
 }
 
+// The middle of the part of a wall that is in view, clear of the menu, the title and the controls.
+function middle(id, pic) {
+  const m = reach.get(id), r = pic.getBoundingClientRect(), b = pic.parentElement.getBoundingClientRect();
+  const mark = pic.parentElement.querySelector('.hero-mark')?.getBoundingClientRect(), tall = innerHeight >= innerWidth;
+  const open = (x, y) => {
+    const px = r.left + x / m.w * r.width, py = r.top + y / m.h * r.height;
+    if (px < b.left + 24 || px > b.right - 24 || py < b.top + 80 || py > b.bottom - (tall ? 262 : 30)) return false;
+    if (!tall && py > b.bottom - 270 && (px < b.left + 290 || px > b.right - 430)) return false;
+    return !(mark && px < mark.right + 20 && py < mark.bottom + 20);
+  };
+  let sx = 0, sy = 0; const ok = [];
+  for (let y = 0; y < m.h; y += 2) for (let x = 0; x < m.w; x += 2) if (m.at[y * m.w + x] && open(x, y)) { ok.push([x, y]); sx += x; sy += y; }
+  if (!ok.length) return null;
+  sx /= ok.length; sy /= ok.length;
+  // the average can fall in a window, so take the closest spot that has wall all round it
+  const solid = ([x, y]) => [[-5, 0], [5, 0], [0, -5], [0, 5]].every(([i, j]) => m.at[(y + j) * m.w + x + i]);
+  const from = ok.filter(solid), best = (from.length ? from : ok).reduce((p, q) => ((q[0] - sx) ** 2 + (q[1] - sy) ** 2 < (p[0] - sx) ** 2 + (p[1] - sy) ** 2 ? q : p));
+  return [best[0] / m.w, best[1] / m.h];
+}
+
 export function startScenes() {
   const pics = new Map([...document.querySelectorAll('[data-pic]')].map(el => [el.dataset.pic, el]));
   const ready = PARTS.map(load);
@@ -43,7 +63,23 @@ export function startScenes() {
     if (matchMedia('(hover: hover)').matches) box.addEventListener('pointermove', e => { box.style.cursor = partAt(scene, ...find(e)) ? 'pointer' : ''; });
   });
 
-  on('paint', async ({ id, colour, origin }) => {
+  const spots = new Map();
+  const spot = () => PARTS.forEach(p => {
+    const pic = pics.get(p.scene), at = reach.has(p.id) && middle(p.id, pic);
+    let s = spots.get(p.id);
+    if (!at) { s?.remove(); spots.delete(p.id); return; }
+    if (!s) { s = document.createElement('span'); s.className = 'spot'; spots.set(p.id, s); pic.parentElement.append(s); }
+    const r = pic.getBoundingClientRect(), b = pic.parentElement.getBoundingClientRect();
+    s.style.left = `${r.left - b.left + at[0] * r.width}px`; s.style.top = `${r.top - b.top + at[1] * r.height}px`;
+    s.classList.toggle('is-off', !!pic.querySelector(`[data-coat="${p.id}"]`));
+  });
+  // wait for the opening movement, so the dots land where the walls end up
+  Promise.allSettled(ready).then(() => setTimeout(spot, REDUCED ? 0 : 1900));
+  let later; addEventListener('resize', () => { clearTimeout(later); later = setTimeout(spot, 250); });
+
+  on('paint', async ({ id, colour, origin, demo }) => {
+    spots.get(id)?.classList.add('is-off');
+    if (!demo && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(12);
     const p = PARTS.find(q => q.id === id), pic = pics.get(p.scene);
     await ready[PARTS.indexOf(p)].catch(() => {});
     const coat = document.createElement('span');
@@ -52,11 +88,17 @@ export function startScenes() {
     coat.style.backgroundColor = colour.hex;
     const old = pic.querySelectorAll(`[data-coat="${id}"]`);
     pic.append(coat);
-    const [x, y] = origin || reach.get(id)?.mid || [.5, .5], at = `at ${x * 100}% ${y * 100}%`;
+    const [x, y] = origin || (reach.has(id) && middle(id, pic)) || reach.get(id)?.mid || [.5, .5], at = `at ${x * 100}% ${y * 100}%`;
     const done = () => old.forEach(o => o.remove());
     if (REDUCED) return done();
-    coat.animate([{ clipPath: `circle(0% ${at})` }, { clipPath: `circle(85% ${at})` }], { duration: 1100, easing: 'cubic-bezier(.3,.1,.25,1)' }).finished.then(done, done);
+    coat.animate([{ clipPath: `circle(0% ${at})` }, { clipPath: `circle(85% ${at})` }], { duration: 1500, easing: 'cubic-bezier(.35,.1,.3,1)' }).finished.then(done, done);
+    const wet = document.createElement('span'); wet.className = 'wet';
+    wet.style.cssText = `--m:${coat.style.getPropertyValue('--m')};--x:${x * 100}%;--y:${y * 100}%`; pic.append(wet);
+    // 85% of a clip circle is measured against the diagonal over root two
+    const far = .85 * Math.hypot(pic.offsetWidth, pic.offsetHeight) / Math.SQRT2;
+    wet.animate([{ '--r': '0px' }, { '--r': `${far}px` }], { duration: 1500, easing: 'cubic-bezier(.35,.1,.3,1)' }).finished.then(() => wet.remove(), () => wet.remove());
   });
+  on('reset', () => spots.forEach(s => s.classList.remove('is-off')));
   on('reset', () => document.querySelectorAll('.coat').forEach(c => {
     if (REDUCED) return c.remove();
     c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: 'forwards' }).finished.then(() => c.remove(), () => c.remove());
